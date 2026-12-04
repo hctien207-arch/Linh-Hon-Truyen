@@ -134,66 +134,38 @@ class StorySyncRepository(
         return try {
             val uid = requireUserId()
             currentPath = "users/$uid/stories"
-            val existingStories = storiesCol(uid).limit(1).get().await()
-            if (!existingStories.isEmpty) {
-                return Result.success(Unit)
-            }
+            val existingSample = storiesCol(uid).limit(1).get().await()
+            val deletedIds = localStore.loadDeletedStoryIds()
 
-            val batch = db.batch()
-            StoryCatalog.stories.forEach { story ->
-                val storyRef = storiesCol(uid).document(story.id)
-                val storyPayload = mapOf(
-                    "title" to story.title.take(140),
-                    "subtitle" to story.subtitle.take(200),
-                    "category" to story.category.name,
-                    "narrator" to "Charon",
-                    "badgeText" to story.badgeText.take(30),
-                    "synopsis" to story.synopsis.take(1500),
-                    "tags" to story.tags.take(12),
-                    "artwork" to story.artwork.name,
-                    "coverDrawableName" to story.coverDrawableName,
-                    "featured" to story.isFeatured,
-                    "listenCount" to story.listenCount.coerceAtLeast(0L),
-                    "totalDurationSeconds" to story.episodes.sumOf { it.durationSeconds }.toLong(),
-                    "createdAt" to FieldValue.serverTimestamp(),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                ).filterValues { it != null }
-                batch.set(storyRef, storyPayload)
+            val pendingOps = mutableListOf<Pair<com.google.firebase.firestore.DocumentReference, Map<String, Any>>>()
+            val updateOps = mutableListOf<Pair<com.google.firebase.firestore.DocumentReference, Map<String, Any>>>()
 
-                story.episodes.forEach { ep ->
-                    val epRef = episodesCol(uid).document(ep.id)
-                    val epPayload = mapOf(
-                        "storyId" to ep.storyId,
-                        "number" to ep.number.toLong(),
-                        "title" to ep.title.take(160),
-                        "durationSeconds" to ep.durationSeconds.coerceIn(1, 43200).toLong(),
-                        "paragraphs" to ep.paragraphs.take(60),
-                        "audioSourceLabel" to "Giọng Charon",
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                    batch.set(epRef, epPayload)
+            if (existingSample.isEmpty) {
+                StoryCatalog.stories.forEach { story ->
+                    if (story.id in deletedIds) return@forEach
+                    val storyRef = storiesCol(uid).document(story.id)
+                    val storyPayload = buildSeedStoryPayload(story)
+                    pendingOps += storyRef to storyPayload
+
+                    story.episodes.forEach { ep ->
+                        val epRef = episodesCol(uid).document(ep.id)
+                        pendingOps += epRef to buildSeedEpisodePayload(ep)
+                    }
                 }
-            }
 
-            // Migrate any pre-existing local bookmarks/progress/history/comments on first cloud sync
-            localStore.loadSavedStoryIds().take(40).forEach { storyId ->
-                if (isValidFirestoreId(storyId)) {
-                    batch.set(
-                        bookmarksCol(uid).document(storyId),
-                        mapOf(
+                // Migrate any pre-existing local bookmarks/progress/history/comments on first cloud sync
+                localStore.loadSavedStoryIds().take(40).forEach { storyId ->
+                    if (isValidFirestoreId(storyId)) {
+                        pendingOps += bookmarksCol(uid).document(storyId) to mapOf(
                             "storyId" to storyId,
                             "createdAt" to FieldValue.serverTimestamp()
                         )
-                    )
+                    }
                 }
-            }
 
-            localStore.loadProgressMap().values.take(60).forEach { prog ->
-                if (isValidFirestoreId(prog.episodeId) && isValidFirestoreId(prog.storyId)) {
-                    batch.set(
-                        progressCol(uid).document(prog.episodeId),
-                        mapOf(
+                localStore.loadProgressMap().values.take(60).forEach { prog ->
+                    if (isValidFirestoreId(prog.episodeId) && isValidFirestoreId(prog.storyId)) {
+                        pendingOps += progressCol(uid).document(prog.episodeId) to mapOf(
                             "storyId" to prog.storyId,
                             "episodeId" to prog.episodeId,
                             "positionSeconds" to prog.positionSeconds.coerceIn(0, 43200).toLong(),
@@ -203,32 +175,26 @@ class StorySyncRepository(
                             "createdAt" to FieldValue.serverTimestamp(),
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
-                    )
+                    }
                 }
-            }
 
-            localStore.loadHistory().take(40).forEach { entry ->
-                if (isValidFirestoreId(entry.episodeId) && isValidFirestoreId(entry.storyId)) {
-                    batch.set(
-                        historyCol(uid).document(entry.episodeId),
-                        mapOf(
+                localStore.loadHistory().take(40).forEach { entry ->
+                    if (isValidFirestoreId(entry.episodeId) && isValidFirestoreId(entry.storyId)) {
+                        pendingOps += historyCol(uid).document(entry.episodeId) to mapOf(
                             "storyId" to entry.storyId,
                             "episodeId" to entry.episodeId,
                             "playedAt" to entry.playedAt.coerceAtLeast(0L),
                             "createdAt" to FieldValue.serverTimestamp(),
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
-                    )
+                    }
                 }
-            }
 
-            val existingComments = commentsCol(uid).limit(1).get().await()
-            if (existingComments.isEmpty) {
-                StoryCatalog.initialComments.values.flatten().forEach { comment ->
-                    val cid = comment.id.takeIf(::isValidFirestoreId) ?: "c_${shortUuid()}"
-                    batch.set(
-                        commentsCol(uid).document(cid),
-                        mapOf(
+                val existingComments = commentsCol(uid).limit(1).get().await()
+                if (existingComments.isEmpty) {
+                    StoryCatalog.initialComments.values.flatten().forEach { comment ->
+                        val cid = comment.id.takeIf(::isValidFirestoreId) ?: "c_${shortUuid()}"
+                        pendingOps += commentsCol(uid).document(cid) to mapOf(
                             "storyId" to comment.storyId,
                             "author" to comment.author.take(60),
                             "content" to comment.content.take(1000),
@@ -236,14 +202,11 @@ class StorySyncRepository(
                             "createdAt" to FieldValue.serverTimestamp(),
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
-                    )
-                }
-                localStore.loadUserComments().values.flatten().take(40).forEach { comment ->
-                    val cid = "uc_${shortUuid()}"
-                    if (isValidFirestoreId(comment.storyId) && comment.content.isNotBlank()) {
-                        batch.set(
-                            commentsCol(uid).document(cid),
-                            mapOf(
+                    }
+                    localStore.loadUserComments().values.flatten().take(40).forEach { comment ->
+                        val cid = "uc_${shortUuid()}"
+                        if (isValidFirestoreId(comment.storyId) && comment.content.isNotBlank()) {
+                            pendingOps += commentsCol(uid).document(cid) to mapOf(
                                 "storyId" to comment.storyId,
                                 "author" to comment.author.ifBlank { "Thính giả ẩn danh" }.take(60),
                                 "content" to comment.content.take(1000),
@@ -251,12 +214,76 @@ class StorySyncRepository(
                                 "createdAt" to FieldValue.serverTimestamp(),
                                 "updatedAt" to FieldValue.serverTimestamp()
                             )
+                        }
+                    }
+                }
+            } else if (localStore.getCatalogSeedVersion() < CATALOG_SEED_VERSION) {
+                val existingStoriesSnap = storiesCol(uid).get().await()
+                val existingStoryIds = existingStoriesSnap.documents.map { it.id }.toSet()
+
+                val existingEpisodesSnap = episodesCol(uid).get().await()
+                val existingEpDtos = existingEpisodesSnap.toObjects(
+                    FirestoreEpisodeDto::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+                val existingEpIds = existingEpDtos.map { it.id }.toSet()
+                val existingDurationsByStory = existingEpDtos
+                    .groupBy { it.storyId }
+                    .mapValues { (_, list) -> list.sumOf { it.durationSeconds.toInt().coerceAtLeast(1) } }
+
+                val existingCommentIds = commentsCol(uid).get().await().documents.map { it.id }.toSet()
+
+                StoryCatalog.stories.forEach { story ->
+                    if (story.id in deletedIds) return@forEach
+                    if (story.id !in existingStoryIds) {
+                        pendingOps += storiesCol(uid).document(story.id) to buildSeedStoryPayload(story)
+                    }
+                    var addedDuration = 0
+                    story.episodes.forEach { ep ->
+                        if (ep.id !in existingEpIds) {
+                            pendingOps += episodesCol(uid).document(ep.id) to buildSeedEpisodePayload(ep)
+                            addedDuration += ep.durationSeconds.coerceAtLeast(1)
+                        }
+                    }
+                    if (story.id in existingStoryIds && addedDuration > 0) {
+                        val updatedTotal = (existingDurationsByStory[story.id] ?: 0) + addedDuration
+                        updateOps += storiesCol(uid).document(story.id) to mapOf(
+                            "totalDurationSeconds" to updatedTotal.toLong(),
+                            "badgeText" to story.badgeText.take(30),
+                            "updatedAt" to FieldValue.serverTimestamp()
                         )
                     }
                 }
+
+                StoryCatalog.initialComments.values.flatten().forEach { comment ->
+                    val cid = comment.id.takeIf(::isValidFirestoreId) ?: return@forEach
+                    if (cid !in existingCommentIds && comment.storyId !in deletedIds) {
+                        pendingOps += commentsCol(uid).document(cid) to mapOf(
+                            "storyId" to comment.storyId,
+                            "author" to comment.author.take(60),
+                            "content" to comment.content.take(1000),
+                            "createdAtText" to comment.createdAtText.take(40),
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    }
+                }
+            } else {
+                return Result.success(Unit)
             }
 
-            batch.commit().await()
+            // Commit in chunks under Firestore's 500-operation limit per batch
+            val allSetAndUpdate = pendingOps.map { true to it } + updateOps.map { false to it }
+            allSetAndUpdate.chunked(350).forEach { chunk ->
+                val batch = db.batch()
+                chunk.forEach { (isSet, pair) ->
+                    if (isSet) batch.set(pair.first, pair.second)
+                    else batch.update(pair.first, pair.second)
+                }
+                batch.commit().await()
+            }
+
+            localStore.setCatalogSeedVersion(CATALOG_SEED_VERSION)
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -265,6 +292,34 @@ class StorySyncRepository(
             Result.failure(e)
         }
     }
+
+    private fun buildSeedStoryPayload(story: Story): Map<String, Any> = mapOf(
+        "title" to story.title.take(140),
+        "subtitle" to story.subtitle.take(200),
+        "category" to story.category.name,
+        "narrator" to "Charon",
+        "badgeText" to story.badgeText.take(30),
+        "synopsis" to story.synopsis.take(1500),
+        "tags" to story.tags.take(12),
+        "artwork" to story.artwork.name,
+        "coverDrawableName" to story.coverDrawableName,
+        "featured" to story.isFeatured,
+        "listenCount" to story.listenCount.coerceAtLeast(0L),
+        "totalDurationSeconds" to story.episodes.sumOf { it.durationSeconds }.toLong(),
+        "createdAt" to FieldValue.serverTimestamp(),
+        "updatedAt" to FieldValue.serverTimestamp()
+    ).filterValues { it != null }.mapValues { it.value!! }
+
+    private fun buildSeedEpisodePayload(ep: Episode): Map<String, Any> = mapOf(
+        "storyId" to ep.storyId,
+        "number" to ep.number.toLong(),
+        "title" to ep.title.take(160),
+        "durationSeconds" to ep.durationSeconds.coerceIn(1, 43200).toLong(),
+        "paragraphs" to ep.paragraphs.take(60),
+        "audioSourceLabel" to "Giọng Charon",
+        "createdAt" to FieldValue.serverTimestamp(),
+        "updatedAt" to FieldValue.serverTimestamp()
+    )
 
     fun observeStories(): Flow<List<Story>> = flow {
         val uid = requireUserId()
@@ -1169,6 +1224,7 @@ class StorySyncRepository(
         id.isNotEmpty() && id.length <= 128 && VALID_ID_REGEX.matches(id)
 
     companion object {
+        private const val CATALOG_SEED_VERSION = 2
         private val VALID_ID_REGEX = Regex("^[a-zA-Z0-9_\\-]+$")
     }
 }

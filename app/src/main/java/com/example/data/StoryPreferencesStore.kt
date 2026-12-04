@@ -188,6 +188,42 @@ class StoryPreferencesStore(context: Context) {
         prefs.edit().putString(KEY_COMMENTS, obj.toString()).apply()
     }
 
+    fun getCatalogSeedVersion(): Int = prefs.getInt(KEY_CATALOG_SEED_VERSION, 0)
+
+    fun setCatalogSeedVersion(version: Int) {
+        prefs.edit().putInt(KEY_CATALOG_SEED_VERSION, version).apply()
+    }
+
+    fun loadDeletedStoryIds(): Set<String> {
+        val raw = prefs.getString(KEY_DELETED_STORY_IDS, null) ?: return emptySet()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildSet {
+                for (i in 0 until arr.length()) {
+                    add(arr.getString(i))
+                }
+            }
+        }.getOrDefault(emptySet())
+    }
+
+    fun addDeletedStoryId(storyId: String) {
+        val updated = loadDeletedStoryIds() + storyId
+        saveDeletedStoryIds(updated)
+    }
+
+    fun clearDeletedStoryId(storyId: String) {
+        val current = loadDeletedStoryIds()
+        if (storyId in current) {
+            saveDeletedStoryIds(current - storyId)
+        }
+    }
+
+    private fun saveDeletedStoryIds(ids: Set<String>) {
+        val arr = JSONArray()
+        ids.forEach { arr.put(it) }
+        prefs.edit().putString(KEY_DELETED_STORY_IDS, arr.toString()).apply()
+    }
+
     companion object {
         private const val KEY_SAVED_STORIES = "saved_story_ids"
         private const val KEY_EPISODE_PROGRESS = "episode_progress"
@@ -198,5 +234,7 @@ class StoryPreferencesStore(context: Context) {
         private const val KEY_GH_BRANCH = "github_sync_branch"
         private const val KEY_GH_PAT = "github_sync_pat"
         private const val KEY_GH_STORIES_CACHE = "github_stories_cache_v1"
+        private const val KEY_CATALOG_SEED_VERSION = "catalog_seed_version"
+        private const val KEY_DELETED_STORY_IDS = "deleted_builtin_story_ids"
     }
 }

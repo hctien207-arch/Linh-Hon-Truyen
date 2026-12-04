@@ -225,6 +225,7 @@ class StoryViewModel(
     private val _catalogSyncState = MutableStateFlow<CatalogSyncState>(CatalogSyncState.Loading)
     private val _storiesFlow = MutableStateFlow<List<Story>>(emptyList())
     private val _githubStoriesFlow = MutableStateFlow(localFallbackStore.loadCachedGitHubStories())
+    private val _deletedStoryIdsFlow = MutableStateFlow(localFallbackStore.loadDeletedStoryIds())
 
     val audioManager = DualChannelAudioManager(
         context = appContext,
@@ -276,8 +277,16 @@ class StoryViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyMap())
 
-    private val mergedStoriesFlow = combine(_storiesFlow, _githubStoriesFlow) { firestoreStories, githubStories ->
-        mergeFirestoreAndGitHubStories(firestoreStories, githubStories)
+    private val mergedStoriesFlow = combine(
+        _storiesFlow,
+        _githubStoriesFlow,
+        _deletedStoryIdsFlow
+    ) { firestoreStories, githubStories, deletedIds ->
+        mergeCatalogSources(
+            firestoreStories = firestoreStories,
+            githubStories = githubStories,
+            deletedStoryIds = deletedIds
+        )
     }
 
     private val syncedCollectionsFlow = combine(
@@ -341,7 +350,14 @@ class StoryViewModel(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000L),
-        initialValue = StoryAppUiState(githubConfig = _controls.value.githubConfig)
+        initialValue = StoryAppUiState(
+            allStories = mergeCatalogSources(
+                firestoreStories = emptyList(),
+                githubStories = _githubStoriesFlow.value,
+                deletedStoryIds = _deletedStoryIdsFlow.value
+            ),
+            githubConfig = _controls.value.githubConfig
+        )
     )
 
     init {
@@ -384,7 +400,11 @@ class StoryViewModel(
                 _githubStoriesFlow.value = fetched
                 localFallbackStore.saveCachedGitHubStories(fetched)
                 syncCurrentlyLoadedPlayerMetadata(
-                    mergeFirestoreAndGitHubStories(_storiesFlow.value, fetched)
+                    mergeCatalogSources(
+                        firestoreStories = _storiesFlow.value,
+                        githubStories = fetched,
+                        deletedStoryIds = _deletedStoryIdsFlow.value
+                    )
                 )
                 val friendlyEmptyNotice = if (fetched.isEmpty()) FRIENDLY_CATALOG_EMPTY_OR_OFFLINE else null
                 _controls.update {
@@ -408,26 +428,6 @@ class StoryViewModel(
                         } else it.syncFeedbackBanner
                     )
                 }
-            }
-        }
-    }
-
-    private fun mergeFirestoreAndGitHubStories(
-        firestoreStories: List<Story>,
-        githubStories: List<Story>
-    ): List<Story> {
-        if (githubStories.isEmpty()) return emptyList()
-        val firestoreById = firestoreStories.associateBy { it.id }
-
-        return githubStories.map { ghStory ->
-            val fs = firestoreById[ghStory.id]
-            if (fs != null) {
-                ghStory.copy(
-                    listenCount = maxOf(ghStory.listenCount, fs.listenCount),
-                    isFeatured = fs.isFeatured || ghStory.isFeatured
-                )
-            } else {
-                ghStory
             }
         }
     }
@@ -477,7 +477,11 @@ class StoryViewModel(
                 .collect { syncedStories ->
                     _storiesFlow.value = syncedStories
                     syncCurrentlyLoadedPlayerMetadata(
-                        mergeFirestoreAndGitHubStories(syncedStories, _githubStoriesFlow.value)
+                        mergeCatalogSources(
+                            firestoreStories = syncedStories,
+                            githubStories = _githubStoriesFlow.value,
+                            deletedStoryIds = _deletedStoryIdsFlow.value
+                        )
                     )
                     _catalogSyncState.value = CatalogSyncState.Live
                 }
@@ -1060,6 +1064,8 @@ class StoryViewModel(
             }
 
             val updatedGhList = upsertRes.getOrDefault(listOf(newStory))
+            localFallbackStore.clearDeletedStoryId(storyId)
+            _deletedStoryIdsFlow.value = _deletedStoryIdsFlow.value - storyId
             _githubStoriesFlow.value = updatedGhList
             localFallbackStore.saveCachedGitHubStories(updatedGhList)
 
@@ -1367,6 +1373,8 @@ class StoryViewModel(
             )
         }
         val updatedGhList = upsertRes.getOrDefault(listOf(finalStory))
+        localFallbackStore.clearDeletedStoryId(finalStory.id)
+        _deletedStoryIdsFlow.value = _deletedStoryIdsFlow.value - finalStory.id
         _githubStoriesFlow.value = updatedGhList
         localFallbackStore.saveCachedGitHubStories(updatedGhList)
 
@@ -1390,6 +1398,8 @@ class StoryViewModel(
         val targetStory = uiState.value.allStories.find { it.id == storyId }
         val cfg = _controls.value.githubConfig
         viewModelScope.launch {
+            localFallbackStore.addDeletedStoryId(storyId)
+            _deletedStoryIdsFlow.value = _deletedStoryIdsFlow.value + storyId
             val res = repository.deleteStoryAndEpisodes(storyId)
             if (cfg.isPublishConfigured) {
                 githubSync.deleteStoryFromStoriesJson(cfg, storyId).onSuccess { remaining ->
@@ -1834,7 +1844,7 @@ class StoryViewModel(
             repository.recordHistory(story.id, episode.id)
         }
         audioManager.playEpisode(story, episode, savedPos)
-        if (openPlayer) {
+        if (openPlayer || audioManager.state.value.audioError != null) {
             _controls.update { it.copy(isFullPlayerExpanded = true) }
         }
     }
@@ -1954,4 +1964,73 @@ class StoryViewModel(
         multiEpisodeGeminiJob?.cancel()
         audioManager.release()
     }
+}
+
+/**
+ * Merges the 12x10 built-in catalog, Firestore user/synced catalog, and remote GitHub catalog
+ * so listeners always see all 12 ten-episode stories immediately while receiving live audio URLs
+ * and remote updates whenever available.
+ */
+internal fun mergeCatalogSources(
+    firestoreStories: List<Story>,
+    githubStories: List<Story>,
+    deletedStoryIds: Set<String> = emptySet(),
+    builtInStories: List<Story> = StoryCatalog.stories
+): List<Story> {
+    val mergedById = linkedMapOf<String, Story>()
+
+    // 1. Seed with full built-in catalog (excluding stories explicitly deleted by Admin)
+    builtInStories.forEach { story ->
+        if (story.id !in deletedStoryIds) {
+            mergedById[story.id] = story
+        }
+    }
+
+    // 2. Overlay Firestore stories (live listenCount, edits, newly created stories)
+    firestoreStories.forEach { fs ->
+        if (fs.id in deletedStoryIds) return@forEach
+        val base = mergedById[fs.id]
+        mergedById[fs.id] = if (base == null) {
+            fs
+        } else {
+            val fsIds = fs.episodes.map { it.id }.toSet()
+            val combinedEpisodes = (fs.episodes + base.episodes.filterNot { it.id in fsIds })
+                .sortedBy { it.number }
+            fs.copy(
+                coverDrawableRes = fs.coverDrawableRes ?: base.coverDrawableRes,
+                coverDrawableName = fs.coverDrawableName ?: base.coverDrawableName,
+                episodes = combinedEpisodes,
+                isFeatured = fs.isFeatured || base.isFeatured
+            )
+        }
+    }
+
+    // 3. Overlay remote GitHub catalog (live audioUrl links, new remote-only stories)
+    githubStories.forEach { gh ->
+        if (gh.id in deletedStoryIds) return@forEach
+        val base = mergedById[gh.id]
+        mergedById[gh.id] = if (base == null) {
+            gh
+        } else {
+            val ghIds = gh.episodes.map { it.id }.toSet()
+            val ghNumbers = gh.episodes.map { it.number }.toSet()
+            val combinedEpisodes = (gh.episodes + base.episodes.filterNot { ep ->
+                ep.id in ghIds || ep.number in ghNumbers
+            }).sortedBy { it.number }
+            gh.copy(
+                coverDrawableRes = gh.coverDrawableRes ?: base.coverDrawableRes,
+                coverDrawableName = gh.coverDrawableName ?: base.coverDrawableName,
+                listenCount = maxOf(gh.listenCount, base.listenCount),
+                isFeatured = gh.isFeatured || base.isFeatured,
+                episodes = combinedEpisodes
+            )
+        }
+    }
+
+    val builtInOrder = builtInStories.mapIndexed { idx, s -> s.id to idx }.toMap()
+    return mergedById.values.sortedWith(
+        compareBy<Story> { !it.isFeatured }
+            .thenBy { builtInOrder[it.id] ?: -1 }
+            .thenByDescending { it.listenCount }
+    )
 }

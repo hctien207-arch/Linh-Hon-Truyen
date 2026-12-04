@@ -237,7 +237,8 @@ fun FullPlayerOverlay(
                     onOpenSleepTimer = onOpenSleepTimer,
                     onUploadLocalAudioClick = onUploadLocalAudioClick,
                     onSwitchBackToCharon = onSwitchBackToCharon,
-                    onRetrySynthesis = onRetrySynthesis
+                    onRetrySynthesis = onRetrySynthesis,
+                    onSwitchToTranscript = { onSelectTab(PlayerSheetTab.TRANSCRIPT) }
                 )
             } else {
                 TranscriptContent(
@@ -269,7 +270,8 @@ private fun PlayerControlsContent(
     onOpenSleepTimer: () -> Unit,
     onUploadLocalAudioClick: () -> Unit,
     onSwitchBackToCharon: () -> Unit,
-    onRetrySynthesis: () -> Unit
+    onRetrySynthesis: () -> Unit,
+    onSwitchToTranscript: () -> Unit
 ) {
     val story = playback.currentStory ?: return
     val episode = playback.currentEpisode ?: return
@@ -367,6 +369,22 @@ private fun PlayerControlsContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(ElevatedSurface)
+                            .border(1.dp, CandleAmber.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                            .clickable(onClick = onSwitchToTranscript)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .testTag("player_open_transcript_button")
+                    ) {
+                        Text(
+                            text = "Đọc lời truyện",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CandleAmberGlow
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier

@@ -160,4 +160,39 @@ class TtsProsodyParserTest {
             com.example.ui.FRIENDLY_CATALOG_EMPTY_OR_OFFLINE
         )
     }
+
+    @Test
+    fun mergeCatalogSourcesKeepsAllTwelveTenEpisodeStoriesWhenGitHubIsEmptyAndOverlaysLiveAudioUrl() {
+        val offlineMerged = com.example.ui.mergeCatalogSources(
+            firestoreStories = emptyList(),
+            githubStories = emptyList()
+        )
+        assertEquals(12, offlineMerged.size)
+        assertTrue(offlineMerged.all { it.episodes.size == 10 })
+        assertEquals("story_ban_muong", offlineMerged.first().id)
+
+        val firstStory = StoryCatalog.stories.first()
+        val liveAudioUrl = "https://raw.githubusercontent.com/hctien207-arch/Linh-Hon-Truyen/main/audio/tam-linh-co-that/story_ban_muong-ep_bm_1.wav"
+        val ghPartialStory = firstStory.copy(
+            listenCount = firstStory.listenCount + 50L,
+            episodes = listOf(firstStory.episodes.first().copy(audioUrl = liveAudioUrl))
+        )
+        val mergedWithGh = com.example.ui.mergeCatalogSources(
+            firestoreStories = emptyList(),
+            githubStories = listOf(ghPartialStory)
+        )
+        assertEquals(12, mergedWithGh.size)
+        val updatedFirst = mergedWithGh.first { it.id == firstStory.id }
+        assertEquals(10, updatedFirst.episodes.size)
+        assertEquals(liveAudioUrl, updatedFirst.episodes.first().audioUrl)
+        assertEquals(firstStory.listenCount + 50L, updatedFirst.listenCount)
+
+        val afterDelete = com.example.ui.mergeCatalogSources(
+            firestoreStories = emptyList(),
+            githubStories = emptyList(),
+            deletedStoryIds = setOf("story_gieng_co")
+        )
+        assertEquals(11, afterDelete.size)
+        assertFalse(afterDelete.any { it.id == "story_gieng_co" })
+    }
 }
