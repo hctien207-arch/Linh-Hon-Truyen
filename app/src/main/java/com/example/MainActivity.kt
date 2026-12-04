@@ -58,6 +58,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -248,6 +251,17 @@ fun DemLinhRootApp(
         }
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onAppResumed()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val hasMiniPlayer = playback.currentEpisode != null && !uiState.isFullPlayerExpanded
 
     BoxWithConstraints(
@@ -391,25 +405,31 @@ fun DemLinhRootApp(
                                     DiscoverScreen(
                                         featuredStory = uiState.featuredStory,
                                         stories = uiState.catalogStories,
+                                        hasAnyStories = uiState.allStories.isNotEmpty(),
                                         selectedCategory = uiState.selectedCategory,
                                         searchQuery = uiState.searchQuery,
                                         ambientState = ambient,
                                         syncState = uiState.syncState,
                                         isCreatorMode = uiState.isCreatorMode,
+                                        isRefreshingCatalog = uiState.isRefreshingCatalog,
+                                        githubCatalogError = uiState.githubCatalogError,
                                         bottomPadding = if (hasMiniPlayer) 12.dp else 16.dp,
                                         onSelectCategory = { viewModel.selectCategory(it) },
                                         onSearchChange = { viewModel.updateSearchQuery(it) },
                                         onOpenStory = { viewModel.openStoryDetail(it.id) },
                                         onPlayFeatured = {
-                                            viewModel.playStoryFromStartOrResume(
-                                                uiState.featuredStory,
-                                                openPlayer = true
-                                            )
+                                            uiState.featuredStory?.let { featured ->
+                                                viewModel.playStoryFromStartOrResume(
+                                                    featured,
+                                                    openPlayer = true
+                                                )
+                                            }
                                         },
                                         onOpenAmbientMixer = { viewModel.setAmbientMixerVisible(true) },
                                         onOpenNarratorStudio = { viewModel.setCreatorStudioVisible(true) },
                                         onOpenAdminPinDialog = { viewModel.openAdminPinDialog() },
                                         onLockCreatorMode = { viewModel.lockCreatorMode() },
+                                        onRefreshClick = { viewModel.refreshCatalogFromGitHub(userInitiated = true) },
                                         onRetrySync = { viewModel.retryCloudSync() },
                                         onSignOutClick = onSignOutClick
                                     )
@@ -489,7 +509,6 @@ fun DemLinhRootApp(
                     audioPickerLauncher.launch(arrayOf("audio/*"))
                 },
                 onSwitchBackToCharon = { viewModel.audioManager.switchBackToCharonNarration() },
-                onSwitchToUnlimitedVoice = { viewModel.audioManager.switchToUnlimitedDeviceVoice() },
                 onRetrySynthesis = { viewModel.audioManager.retryCurrentParagraph() }
             )
         }
@@ -503,12 +522,18 @@ fun DemLinhRootApp(
         ) {
             CreatorStudioOverlay(
                 draft = uiState.creatorDraft,
+                githubConfig = uiState.githubConfig,
+                githubPublishStatus = uiState.githubPublishStatus,
                 multiEpisodeAiState = multiEpisodeAiState,
                 allStories = uiState.allStories,
                 isPublishing = uiState.isPublishingStory,
                 activePreviewDraftId = uiState.activePreviewDraftId,
+                loadingPreviewDraftId = uiState.isLoadingPreviewDraftId,
                 onClose = { viewModel.setCreatorStudioVisible(false) },
                 onLockCreatorMode = { viewModel.lockCreatorMode() },
+                onUpdateGitHubConfig = { username, repo, branch, pat ->
+                    viewModel.updateGitHubConfig(username, repo, branch, pat)
+                },
                 onGenerateWithAi = { topic, count ->
                     viewModel.generateMultiEpisodeStoryWithGemini(topic, count)
                 },
@@ -532,7 +557,10 @@ fun DemLinhRootApp(
                     studioAudioPickerLauncher.launch(arrayOf("audio/*"))
                 },
                 onToggleVoicePreview = { viewModel.toggleDraftVoicePreview(it) },
-                onPublishStory = { viewModel.publishCreatorDraftStory() },
+                onPublishStory = { viewModel.publishStoryToGitHub() },
+                onLoadBuiltInStory = { story -> viewModel.loadBuiltInStoryIntoStudio(story) },
+                onPublishBuiltInStory = { story -> viewModel.publishBuiltInStoryToGitHub(story) },
+                onPublishAllBuiltInStories = { viewModel.publishAllBuiltInStoriesToGitHub() },
                 onEditPublishedStory = { story ->
                     viewModel.setCreatorStudioVisible(false)
                     viewModel.openStoryDetail(story.id)

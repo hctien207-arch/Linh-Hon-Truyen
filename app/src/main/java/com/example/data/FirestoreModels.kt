@@ -39,7 +39,17 @@ data class FirestoreEpisodeDto(
     val narrationEngine: String? = null,
     val voiceSpeed: Double? = null,
     val voicePitch: Double? = null,
+    val audioUrl: String? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class FirestoreGitHubCatalogConfigDto(
+    val username: String = "",
+    val repoName: String = "",
+    val branch: String = "main",
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 

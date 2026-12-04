@@ -24,8 +24,8 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 
 private const val TAG = "GeminiFolkloreGen"
-private const val PRIMARY_TIMEOUT_MS = 30_000L
-private const val FALLBACK_TIMEOUT_MS = 40_000L
+private const val PRIMARY_TIMEOUT_MS = 65_000L
+private const val FALLBACK_TIMEOUT_MS = 75_000L
 
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -148,7 +148,7 @@ class GeminiFolkloreGenerator {
             generationConfig = generationConfig {
                 responseMimeType = "application/json"
                 responseSchema = structuredStorySchema
-                maxOutputTokens = 8192
+                maxOutputTokens = 16384
                 thinkingConfig = thinkingConfig {
                     thinkingLevel = level
                 }
@@ -226,16 +226,17 @@ class GeminiFolkloreGenerator {
 
     fun generateMultiEpisodeStoryStream(
         topicPrompt: String,
-        episodeCount: Int = 3
+        episodeCount: Int = 10
     ): Flow<MultiEpisodeAiUiState> = flow {
         emit(MultiEpisodeAiUiState.Loading)
-        val safeCount = episodeCount.coerceIn(2, 5)
+        val safeCount = episodeCount.coerceIn(2, 10)
         val prompt = """
-            Hãy sáng tác hoàn chỉnh một bộ truyện Audio kinh dị tâm linh gồm đúng $safeCount tập nối tiếp nhau dựa trên ý tưởng: "$topicPrompt".
+            Hãy sáng tác hoàn chỉnh một bộ truyện Audio kinh dị tâm linh gồm đúng $safeCount tập (từ Tập 1 đến Tập $safeCount) có nội dung liền mạch, móc nối chặt chẽ theo diễn biến cốt truyện xuyên suốt dựa trên ý tưởng: "$topicPrompt".
             Yêu cầu:
             - Tạo tiêu đề hấp dẫn, mô tả ngắn (subtitle), văn án (synopsis), thể loại (category) và 3 đến 5 thẻ thể loại (tags).
-            - Mỗi tập dài khoảng 220 đến 320 chữ, tuân thủ NGHIÊM NGẶT:
-              + Mở đầu 3 đến 4 câu ngắn gây nổi da gà, thân bài chậm rãi qua các giác quan, cao trào dồn dập và kết bỏ lửng ám ảnh.
+            - Tạo đúng $safeCount tập có nội dung nối tiếp liền mạch (mở nút thắt ở tập trước, dẫn dắt sang tập sau, cao trào dần và giải quyết trọn vẹn ở tập cuối).
+            - Mỗi tập dài khoảng 200 đến 300 chữ, tuân thủ NGHIÊM NGẶT:
+              + Mở đầu 3 đến 4 câu ngắn gây nổi da gà, thân bài chậm rãi qua các giác quan, cao trào dồn dập và kết tập gợi mở sang tập tiếp theo (riêng tập cuối khép lại trọn vẹn dư âm).
               + Tuyệt đối KHÔNG dùng ngoặc đơn (...) hay ngoặc vuông [...].
               + Điều khiển nhịp đọc AI bằng dấu ba chấm ..., ngắt dòng tách đoạn, chuỗi câu 2 đến 5 từ với dấu gạch ngang —, câu dài nhiều dấu phẩy với từ láy âm trầm.
               + Viết tất cả con số thành chữ tiếng Việt (ví dụ: ba giờ sáng, tầng bốn, phòng bốn trăm linh bốn).

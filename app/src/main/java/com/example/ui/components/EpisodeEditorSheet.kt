@@ -106,16 +106,18 @@ fun EpisodeEditorBottomSheet(
         )
     }
     var selectedEngine by remember(episode?.id) {
-        mutableStateOf(episode?.narrationEngine ?: TtsEngineType.DEVICE_UNLIMITED)
+        mutableStateOf(
+            episode?.narrationEngine?.takeIf { it.geminiVoice != null } ?: TtsEngineType.GEMINI_CHARON
+        )
     }
     var voiceSpeed by remember(episode?.id) {
-        mutableFloatStateOf(episode?.voiceSpeed ?: 0.90f)
+        mutableFloatStateOf(episode?.voiceSpeed ?: 1.0f)
     }
     var voicePitch by remember(episode?.id) {
-        mutableFloatStateOf(episode?.voicePitch ?: 0.78f)
+        mutableFloatStateOf(episode?.voicePitch ?: 1.0f)
     }
     var audioLabelText by remember(episode?.id) {
-        mutableStateOf(episode?.audioSourceLabel ?: TtsEngineType.DEVICE_UNLIMITED.label)
+        mutableStateOf(episode?.audioSourceLabel ?: TtsEngineType.GEMINI_CHARON.label)
     }
 
     LaunchedEffect(pickedAudioInfo) {
@@ -184,7 +186,7 @@ fun EpisodeEditorBottomSheet(
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Cập nhật lời kể, chọn giọng AI Tiếng Việt không giới hạn hoặc tải file MP3/WAV và tự động cộng tổng thời lượng.",
+                text = "Cập nhật lời kể, chọn giọng Gemini (Charon, Kore, Fenrir, Aoede) hoặc tải file MP3/WAV và tự động cộng tổng thời lượng.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MistGray
             )
@@ -213,7 +215,7 @@ fun EpisodeEditorBottomSheet(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Nguồn giọng đọc",
+                text = "Nguồn giọng đọc Gemini TTS",
                 style = MaterialTheme.typography.labelMedium,
                 color = MistGray
             )
@@ -224,11 +226,9 @@ fun EpisodeEditorBottomSheet(
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
             ) {
-                listOf(
-                    TtsEngineType.DEVICE_UNLIMITED to "AI Tiếng Việt (Không giới hạn)",
-                    TtsEngineType.GEMINI_CHARON to "Gemini Charon TTS"
-                ).forEach { (engine, label) ->
+                TtsEngineType.geminiVoices.forEach { engine ->
                     val active = selectedEngine == engine
+                    val voiceName = engine.geminiVoice?.displayName ?: engine.label
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
@@ -243,9 +243,10 @@ fun EpisodeEditorBottomSheet(
                                 audioLabelText = engine.label
                             }
                             .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .testTag("editor_voice_chip_${engine.name.lowercase()}")
                     ) {
                         Text(
-                            text = label,
+                            text = voiceName,
                             style = MaterialTheme.typography.labelMedium,
                             color = if (active) CandleAmberGlow else ParchmentText
                         )

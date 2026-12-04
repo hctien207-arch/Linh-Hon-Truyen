@@ -12,13 +12,18 @@ import com.example.audio.AmbientSoundEngine
 import com.example.audio.DualChannelAudioManager
 import com.example.audio.PlayerPlaybackState
 import com.example.audio.TtsProsodyParser
+import com.example.data.GitHubCatalogSyncService
 import com.example.data.PublishEpisodeDraftInput
 import com.example.data.StoryCatalog
 import com.example.data.StoryPreferencesStore
 import com.example.data.StorySyncRepository
 import com.example.model.AmbientChannel
+import com.example.model.ArtworkStyle
 import com.example.model.Episode
 import com.example.model.EpisodeProgress
+import com.example.model.GeminiVoice
+import com.example.model.GitHubPublishStatus
+import com.example.model.GitHubSyncConfig
 import com.example.model.ListeningHistoryEntry
 import com.example.model.SleepTimerOption
 import com.example.model.Story
@@ -41,6 +46,8 @@ import java.util.UUID
 
 // Mã PIN mặc định cho Chế độ Nhà sáng lập (Creator/Admin) — có thể đổi tại đây
 const val CREATOR_ADMIN_PIN = "2026"
+const val FRIENDLY_CATALOG_EMPTY_OR_OFFLINE =
+    "Đang cập nhật kho truyện, vui lòng kiểm tra kết nối mạng và thử lại"
 
 enum class MainTab(val label: String) {
     DISCOVER("Khám phá"),
@@ -66,18 +73,23 @@ sealed interface CatalogSyncState {
 
 data class CreatorDraftEpisode(
     val draftId: String = "draft_${UUID.randomUUID().toString().take(8)}",
+    val presetEpisodeId: String? = null,
     val number: Int = 1,
     val title: String = "Tập 1: Đêm đầu tiên",
     val scriptText: String = "Đêm nay sương xuống lạnh buốt... Ngọn đèn hành lang nhấp nháy rồi tắt hẳn.\n\nTiếng bước chân. Chậm rãi. Dừng lại ngay trước cửa phòng...",
-    val narrationEngine: TtsEngineType = TtsEngineType.DEVICE_UNLIMITED,
-    val voiceSpeed: Float = 0.90f,
-    val voicePitch: Float = 0.78f,
+    val narrationEngine: TtsEngineType = TtsEngineType.GEMINI_CHARON,
+    val voiceSpeed: Float = 1.0f,
+    val voicePitch: Float = 1.0f,
     val localAudioUri: Uri? = null,
     val localFileName: String? = null,
     val durationSeconds: Int = 60
 )
 
 data class CreatorStoryDraft(
+    val sourceStoryId: String? = null,
+    val sourceArtwork: ArtworkStyle? = null,
+    val sourceCoverDrawableName: String? = null,
+    val sourceIsFeatured: Boolean = false,
     val title: String = "",
     val subtitle: String = "",
     val category: StoryCategory = StoryCategory.FOLKLORE,
@@ -111,11 +123,17 @@ data class LocalUiControlsState(
     val showCreatorStudioOverlay: Boolean = false,
     val isPublishingStory: Boolean = false,
     val activePreviewDraftId: String? = null,
-    val creatorDraft: CreatorStoryDraft = CreatorStoryDraft()
+    val isLoadingPreviewDraftId: String? = null,
+    val creatorDraft: CreatorStoryDraft = CreatorStoryDraft(),
+    // GitHub Sync & Real-time Catalog Refresh state
+    val githubConfig: GitHubSyncConfig = GitHubSyncConfig(),
+    val githubPublishStatus: GitHubPublishStatus = GitHubPublishStatus.Idle,
+    val isRefreshingCatalog: Boolean = false,
+    val githubCatalogError: String? = null
 )
 
 data class StoryAppUiState(
-    val allStories: List<Story> = StoryCatalog.stories,
+    val allStories: List<Story> = emptyList(),
     val syncState: CatalogSyncState = CatalogSyncState.Loading,
     val selectedTab: MainTab = MainTab.DISCOVER,
     val selectedLibraryTab: LibrarySubTab = LibrarySubTab.IN_PROGRESS,
@@ -138,16 +156,20 @@ data class StoryAppUiState(
     val showCreatorStudioOverlay: Boolean = false,
     val isPublishingStory: Boolean = false,
     val activePreviewDraftId: String? = null,
+    val isLoadingPreviewDraftId: String? = null,
     val creatorDraft: CreatorStoryDraft = CreatorStoryDraft(),
+    val githubConfig: GitHubSyncConfig = GitHubSyncConfig(),
+    val githubPublishStatus: GitHubPublishStatus = GitHubPublishStatus.Idle,
+    val isRefreshingCatalog: Boolean = false,
+    val githubCatalogError: String? = null,
     val savedStoryIds: Set<String> = emptySet(),
     val progressByEpisode: Map<String, EpisodeProgress> = emptyMap(),
     val listeningHistory: List<ListeningHistoryEntry> = emptyList(),
     val commentsByStory: Map<String, List<StoryComment>> = emptyMap()
 ) {
-    val featuredStory: Story
+    val featuredStory: Story?
         get() = allStories.firstOrNull { it.isFeatured }
             ?: allStories.firstOrNull()
-            ?: StoryCatalog.stories.first()
 
     val catalogStories: List<Story>
         get() = allStories.filter { story ->
@@ -183,12 +205,17 @@ class StoryViewModel(
 ) : ViewModel() {
 
     private val localFallbackStore = StoryPreferencesStore(appContext)
+    private val githubSync = GitHubCatalogSyncService(appContext)
     private val ambientEngine = AmbientSoundEngine()
     private val geminiGenerator = GeminiFolkloreGenerator()
     private var geminiJob: Job? = null
     private var multiEpisodeGeminiJob: Job? = null
+    private var githubRefreshJob: Job? = null
+    private var lastAutoRefreshMs: Long = 0L
 
-    private val _controls = MutableStateFlow(LocalUiControlsState())
+    private val _controls = MutableStateFlow(
+        LocalUiControlsState(githubConfig = localFallbackStore.loadGitHubConfig())
+    )
     private val _aiScriptState = MutableStateFlow<AiScriptUiState>(AiScriptUiState.Idle)
     val aiScriptState: StateFlow<AiScriptUiState> = _aiScriptState.asStateFlow()
 
@@ -196,7 +223,8 @@ class StoryViewModel(
     val multiEpisodeAiState: StateFlow<MultiEpisodeAiUiState> = _multiEpisodeAiState.asStateFlow()
 
     private val _catalogSyncState = MutableStateFlow<CatalogSyncState>(CatalogSyncState.Loading)
-    private val _storiesFlow = MutableStateFlow(StoryCatalog.stories)
+    private val _storiesFlow = MutableStateFlow<List<Story>>(emptyList())
+    private val _githubStoriesFlow = MutableStateFlow(localFallbackStore.loadCachedGitHubStories())
 
     val audioManager = DualChannelAudioManager(
         context = appContext,
@@ -248,9 +276,13 @@ class StoryViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyMap())
 
+    private val mergedStoriesFlow = combine(_storiesFlow, _githubStoriesFlow) { firestoreStories, githubStories ->
+        mergeFirestoreAndGitHubStories(firestoreStories, githubStories)
+    }
+
     private val syncedCollectionsFlow = combine(
         _catalogSyncState,
-        _storiesFlow,
+        mergedStoriesFlow,
         syncedBookmarksFlow,
         syncedProgressFlow,
         syncedHistoryFlow
@@ -295,7 +327,12 @@ class StoryViewModel(
             showCreatorStudioOverlay = controls.showCreatorStudioOverlay,
             isPublishingStory = controls.isPublishingStory,
             activePreviewDraftId = controls.activePreviewDraftId,
+            isLoadingPreviewDraftId = controls.isLoadingPreviewDraftId,
             creatorDraft = controls.creatorDraft,
+            githubConfig = controls.githubConfig,
+            githubPublishStatus = controls.githubPublishStatus,
+            isRefreshingCatalog = controls.isRefreshingCatalog,
+            githubCatalogError = controls.githubCatalogError,
             savedStoryIds = synced.bookmarks,
             progressByEpisode = synced.progress,
             listeningHistory = synced.history,
@@ -304,18 +341,119 @@ class StoryViewModel(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000L),
-        initialValue = StoryAppUiState()
+        initialValue = StoryAppUiState(githubConfig = _controls.value.githubConfig)
     )
 
     init {
         startCloudSync()
+        observeSharedGitHubCatalogPointer()
+        refreshCatalogFromGitHub(userInitiated = false)
     }
 
     fun retryCloudSync() {
         startCloudSync()
+        refreshCatalogFromGitHub(userInitiated = true)
+    }
+
+    fun onAppResumed() {
+        val now = System.currentTimeMillis()
+        if (now - lastAutoRefreshMs < 2_500L) return
+        lastAutoRefreshMs = now
+        if (_controls.value.githubConfig.isReadConfigured) {
+            refreshCatalogFromGitHub(userInitiated = false)
+        }
+    }
+
+    fun refreshCatalogFromGitHub(userInitiated: Boolean = true) {
+        val cfg = _controls.value.githubConfig
+        if (!cfg.isReadConfigured) {
+            if (userInitiated) {
+                startCloudSync()
+                _controls.update {
+                    it.copy(syncFeedbackBanner = "Đã làm mới kho đồng bộ. Vào Quản trị viên để cấu hình GitHub stories.json.")
+                }
+            }
+            return
+        }
+
+        githubRefreshJob?.cancel()
+        githubRefreshJob = viewModelScope.launch {
+            _controls.update { it.copy(isRefreshingCatalog = true, githubCatalogError = null) }
+            val result = githubSync.fetchStories(cfg)
+            result.onSuccess { fetched ->
+                _githubStoriesFlow.value = fetched
+                localFallbackStore.saveCachedGitHubStories(fetched)
+                syncCurrentlyLoadedPlayerMetadata(
+                    mergeFirestoreAndGitHubStories(_storiesFlow.value, fetched)
+                )
+                val friendlyEmptyNotice = if (fetched.isEmpty()) FRIENDLY_CATALOG_EMPTY_OR_OFFLINE else null
+                _controls.update {
+                    it.copy(
+                        isRefreshingCatalog = false,
+                        githubCatalogError = friendlyEmptyNotice,
+                        syncFeedbackBanner = when {
+                            userInitiated && fetched.isNotEmpty() -> "Đã tải ${fetched.size} truyện mới nhất từ GitHub."
+                            userInitiated && fetched.isEmpty() -> FRIENDLY_CATALOG_EMPTY_OR_OFFLINE
+                            else -> it.syncFeedbackBanner
+                        }
+                    )
+                }
+            }.onFailure {
+                _controls.update {
+                    it.copy(
+                        isRefreshingCatalog = false,
+                        githubCatalogError = FRIENDLY_CATALOG_EMPTY_OR_OFFLINE,
+                        syncFeedbackBanner = if (userInitiated) {
+                            FRIENDLY_CATALOG_EMPTY_OR_OFFLINE
+                        } else it.syncFeedbackBanner
+                    )
+                }
+            }
+        }
+    }
+
+    private fun mergeFirestoreAndGitHubStories(
+        firestoreStories: List<Story>,
+        githubStories: List<Story>
+    ): List<Story> {
+        if (githubStories.isEmpty()) return emptyList()
+        val firestoreById = firestoreStories.associateBy { it.id }
+
+        return githubStories.map { ghStory ->
+            val fs = firestoreById[ghStory.id]
+            if (fs != null) {
+                ghStory.copy(
+                    listenCount = maxOf(ghStory.listenCount, fs.listenCount),
+                    isFeatured = fs.isFeatured || ghStory.isFeatured
+                )
+            } else {
+                ghStory
+            }
+        }
     }
 
     private var syncObserverJob: Job? = null
+    private var githubPointerJob: Job? = null
+
+    private fun observeSharedGitHubCatalogPointer() {
+        githubPointerJob?.cancel()
+        githubPointerJob = viewModelScope.launch {
+            repository.observePublicGitHubConfig().collect { remotePublicCfg ->
+                if (remotePublicCfg == null || !remotePublicCfg.isReadConfigured) return@collect
+                val local = _controls.value.githubConfig
+                val merged = if (!local.isReadConfigured) {
+                    remotePublicCfg.copy(personalAccessToken = local.personalAccessToken)
+                } else {
+                    local
+                }
+                if (merged != local) {
+                    _controls.update { it.copy(githubConfig = merged) }
+                    localFallbackStore.saveGitHubConfig(merged)
+                    refreshCatalogFromGitHub(userInitiated = false)
+                }
+            }
+        }
+    }
 
     private fun startCloudSync() {
         syncObserverJob?.cancel()
@@ -338,7 +476,9 @@ class StoryViewModel(
                 }
                 .collect { syncedStories ->
                     _storiesFlow.value = syncedStories
-                    syncCurrentlyLoadedPlayerMetadata(syncedStories)
+                    syncCurrentlyLoadedPlayerMetadata(
+                        mergeFirestoreAndGitHubStories(syncedStories, _githubStoriesFlow.value)
+                    )
                     _catalogSyncState.value = CatalogSyncState.Live
                 }
         }
@@ -359,6 +499,33 @@ class StoryViewModel(
         generateSequence(error) { it.cause }
             .filterIsInstance<FirebaseFirestoreException>()
             .firstOrNull()
+
+    // --- GitHub Configuration (Admin) ---
+
+    fun updateGitHubConfig(
+        username: String,
+        repoName: String,
+        branch: String,
+        personalAccessToken: String
+    ) {
+        val updated = GitHubSyncConfig(
+            username = username,
+            repoName = repoName,
+            branch = branch.ifBlank { "main" },
+            personalAccessToken = personalAccessToken
+        )
+        _controls.update { it.copy(githubConfig = updated) }
+        localFallbackStore.saveGitHubConfig(updated)
+        if (updated.isReadConfigured) {
+            viewModelScope.launch {
+                repository.savePublicGitHubConfig(updated)
+            }
+        }
+    }
+
+    fun clearGitHubPublishStatus() {
+        _controls.update { it.copy(githubPublishStatus = GitHubPublishStatus.Idle) }
+    }
 
     // --- Creator / Admin PIN Gate ---
 
@@ -402,6 +569,7 @@ class StoryViewModel(
                 editingStoryId = null,
                 editingEpisodeTarget = null,
                 activePreviewDraftId = null,
+                isLoadingPreviewDraftId = null,
                 syncFeedbackBanner = "Đã khóa chế độ Quản trị viên (quay về chế độ Người nghe)."
             )
         }
@@ -418,7 +586,8 @@ class StoryViewModel(
         _controls.update {
             it.copy(
                 showCreatorStudioOverlay = visible,
-                activePreviewDraftId = if (visible) it.activePreviewDraftId else null
+                activePreviewDraftId = if (visible) it.activePreviewDraftId else null,
+                isLoadingPreviewDraftId = if (visible) it.isLoadingPreviewDraftId else null
             )
         }
     }
@@ -440,9 +609,9 @@ class StoryViewModel(
                             number = ep.number.coerceAtLeast(idx + 1),
                             title = ep.title,
                             scriptText = ep.scriptText,
-                            narrationEngine = TtsEngineType.DEVICE_UNLIMITED,
-                            voiceSpeed = 0.90f,
-                            voicePitch = 0.78f,
+                            narrationEngine = TtsEngineType.GEMINI_CHARON,
+                            voiceSpeed = 1.0f,
+                            voicePitch = 1.0f,
                             durationSeconds = estSecs
                         )
                     }
@@ -494,7 +663,7 @@ class StoryViewModel(
                 number = nextNum,
                 title = "Tập $nextNum: Chương tiếp theo",
                 scriptText = "Đêm khuya thanh vắng... Mùi nhang tàn thoang thoảng qua khe cửa gỗ...",
-                narrationEngine = TtsEngineType.DEVICE_UNLIMITED
+                narrationEngine = TtsEngineType.GEMINI_CHARON
             )
             state.copy(
                 creatorDraft = state.creatorDraft.copy(
@@ -549,21 +718,35 @@ class StoryViewModel(
 
     fun toggleDraftVoicePreview(draftId: String) {
         val currentPreview = _controls.value.activePreviewDraftId
-        if (currentPreview == draftId) {
+        val currentLoading = _controls.value.isLoadingPreviewDraftId
+        if (currentPreview == draftId || currentLoading == draftId) {
             audioManager.stopVoicePreview()
-            _controls.update { it.copy(activePreviewDraftId = null) }
+            _controls.update {
+                it.copy(activePreviewDraftId = null, isLoadingPreviewDraftId = null)
+            }
             return
         }
         val ep = _controls.value.creatorDraft.episodes.find { it.draftId == draftId } ?: return
-        _controls.update { it.copy(activePreviewDraftId = draftId) }
+        val voice = ep.narrationEngine.geminiVoice ?: GeminiVoice.CHARON
+        _controls.update {
+            it.copy(isLoadingPreviewDraftId = draftId, activePreviewDraftId = null)
+        }
         audioManager.speakVoicePreview(
             sampleText = ep.scriptText,
+            voice = voice,
             speed = ep.voiceSpeed,
             pitch = ep.voicePitch,
+            onReadyToPlay = {
+                _controls.update { state ->
+                    if (state.isLoadingPreviewDraftId == draftId) {
+                        state.copy(isLoadingPreviewDraftId = null, activePreviewDraftId = draftId)
+                    } else state
+                }
+            },
             onFinished = {
                 _controls.update { state ->
-                    if (state.activePreviewDraftId == draftId) {
-                        state.copy(activePreviewDraftId = null)
+                    if (state.activePreviewDraftId == draftId || state.isLoadingPreviewDraftId == draftId) {
+                        state.copy(activePreviewDraftId = null, isLoadingPreviewDraftId = null)
                     } else state
                 }
             },
@@ -571,6 +754,7 @@ class StoryViewModel(
                 _controls.update { state ->
                     state.copy(
                         activePreviewDraftId = null,
+                        isLoadingPreviewDraftId = null,
                         syncFeedbackBanner = err
                     )
                 }
@@ -578,117 +762,658 @@ class StoryViewModel(
         )
     }
 
-    fun publishCreatorDraftStory() {
-        val draft = _controls.value.creatorDraft
+    /**
+     * 1-Click Auto Publish:
+     * 1. Synthesize Gemini TTS audio (or read local MP3/WAV file) for each episode.
+     * 2. Upload Base64 audio to GitHub `audio/{category-slug}/{story-id}-{ep-id}.{ext}`.
+     * 3. Update `stories.json` on GitHub + sync public repo config & Firestore mirror.
+     */
+    fun publishStoryToGitHub() {
+        val stateNow = _controls.value
+        val draft = stateNow.creatorDraft
+        val cfg = stateNow.githubConfig
+
         val cleanTitle = draft.title.trim()
         if (cleanTitle.isEmpty()) {
-            _controls.update { it.copy(syncFeedbackBanner = "Vui lòng nhập tiêu đề truyện trước khi xuất bản.") }
+            _controls.update {
+                it.copy(
+                    githubPublishStatus = GitHubPublishStatus.Error("Vui lòng nhập tiêu đề truyện trước khi xuất bản."),
+                    syncFeedbackBanner = "Vui lòng nhập tiêu đề truyện trước khi xuất bản."
+                )
+            }
             return
         }
         val validEpisodes = draft.episodes.filter { it.scriptText.isNotBlank() }
         if (validEpisodes.isEmpty()) {
-            _controls.update { it.copy(syncFeedbackBanner = "Cần ít nhất một tập có kịch bản để xuất bản.") }
+            _controls.update {
+                it.copy(
+                    githubPublishStatus = GitHubPublishStatus.Error("Cần ít nhất một tập có kịch bản để xuất bản."),
+                    syncFeedbackBanner = "Cần ít nhất một tập có kịch bản để xuất bản."
+                )
+            }
+            return
+        }
+        if (!cfg.isPublishConfigured) {
+            _controls.update {
+                it.copy(
+                    githubPublishStatus = GitHubPublishStatus.Error(
+                        "Thiếu cấu hình GitHub! Vui lòng nhập GitHub Username, Repository Name, Branch và GitHub PAT."
+                    ),
+                    syncFeedbackBanner = "Vui lòng điền đủ Cài đặt kết nối GitHub trước khi xuất bản."
+                )
+            }
             return
         }
 
         audioManager.stopVoicePreview()
-        _controls.update { it.copy(isPublishingStory = true) }
-
+        val safeCategory = if (draft.category == StoryCategory.ALL) StoryCategory.FOLKLORE else draft.category
+        val storyId = draft.sourceStoryId?.takeIf { it.isNotBlank() }
+            ?: "story_gh_${UUID.randomUUID().toString().replace("-", "").take(10)}"
         val tags = draft.tagsText
             .split(",", ";")
             .map { it.trim().removePrefix("#") }
             .filter { it.isNotEmpty() }
-
-        val inputs = validEpisodes.mapIndexed { idx, ep ->
-            val cleanScript = TtsProsodyParser.sanitizePureNarrationScript(ep.scriptText)
-            val paragraphs = cleanScript
-                .split(Regex("""\n\s*\n"""))
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .ifEmpty { listOf(cleanScript) }
-            val estDur = if (ep.narrationEngine == TtsEngineType.LOCAL_FILE && ep.localAudioUri != null) {
-                ep.durationSeconds.coerceAtLeast(15)
-            } else {
-                (paragraphs.sumOf { it.length } / 11).coerceIn(30, 1800)
-            }
-            val sourceLabel = when (ep.narrationEngine) {
-                TtsEngineType.LOCAL_FILE -> ep.localFileName?.let { "File: $it" } ?: "Tệp thu âm"
-                TtsEngineType.DEVICE_UNLIMITED -> TtsEngineType.DEVICE_UNLIMITED.label
-                TtsEngineType.GEMINI_CHARON -> "Giọng Charon • Gemini TTS"
-            }
-            PublishEpisodeDraftInput(
-                draftId = ep.draftId,
-                number = idx + 1,
-                title = ep.title.trim().ifEmpty { "Tập ${idx + 1}" },
-                durationSeconds = estDur,
-                paragraphs = paragraphs,
-                audioSourceLabel = sourceLabel,
-                narrationEngine = ep.narrationEngine,
-                voiceSpeed = ep.voiceSpeed,
-                voicePitch = ep.voicePitch
-            )
-        }
+            .ifEmpty { listOf("Đêm khuya", "Tâm linh") }
 
         viewModelScope.launch {
-            val result = repository.publishGeneratedStory(
-                title = cleanTitle,
-                subtitle = draft.subtitle,
-                category = draft.category,
-                synopsis = draft.synopsis,
-                tags = tags,
-                badgeText = draft.badgeText,
-                episodesInput = inputs
+            _controls.update {
+                it.copy(
+                    isPublishingStory = true,
+                    githubPublishStatus = GitHubPublishStatus.Running(
+                        step = 1,
+                        message = "Bước 1/3: Đang tạo giọng đọc Gemini TTS cho ${validEpisodes.size} tập..."
+                    )
+                )
+            }
+
+            // Save public GitHub config coordinates (NO PAT) for listener APKs
+            repository.savePublicGitHubConfig(cfg)
+
+            data class PreparedEpisodeAudio(
+                val draftEp: CreatorDraftEpisode,
+                val epId: String,
+                val number: Int,
+                val title: String,
+                val paragraphs: List<String>,
+                val durationSeconds: Int,
+                val audioBytes: ByteArray,
+                val fileExt: String,
+                val sourceLabel: String
             )
-            result.onSuccess { (createdStory, idMap) ->
-                validEpisodes.forEach { ep ->
-                    val realId = idMap[ep.draftId]
-                    val localUri = ep.localAudioUri
-                    if (realId != null && localUri != null) {
-                        audioManager.saveUploadedEpisodeAudio(realId, localUri)
+
+            val preparedList = mutableListOf<PreparedEpisodeAudio>()
+
+            for ((idx, ep) in validEpisodes.withIndex()) {
+                val epId = ep.presetEpisodeId?.takeIf { it.isNotBlank() }
+                    ?: "ep_gh_${UUID.randomUUID().toString().replace("-", "").take(10)}"
+                val cleanEpTitle = ep.title.trim().ifEmpty { "Tập ${idx + 1}" }.take(160)
+                val cleanScript = TtsProsodyParser.sanitizePureNarrationScript(ep.scriptText)
+                val paragraphs = cleanScript
+                    .split(Regex("""\n\s*\n"""))
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .ifEmpty { listOf(cleanScript.ifBlank { ep.scriptText.trim() }) }
+
+                if (ep.narrationEngine == TtsEngineType.LOCAL_FILE && ep.localAudioUri != null) {
+                    _controls.update {
+                        it.copy(
+                            githubPublishStatus = GitHubPublishStatus.Running(
+                                step = 1,
+                                message = "Bước 1/3: Đang đọc tệp âm thanh tập ${idx + 1}/${validEpisodes.size}..."
+                            )
+                        )
                     }
+                    val localRead = audioManager.readAudioBytesFromUri(ep.localAudioUri)
+                    if (localRead == null) {
+                        _controls.update {
+                            it.copy(
+                                isPublishingStory = false,
+                                githubPublishStatus = GitHubPublishStatus.Error(
+                                    "Không thể đọc tệp âm thanh cho tập ${idx + 1}."
+                                )
+                            )
+                        }
+                        return@launch
+                    }
+                    val (bytes, ext) = localRead
+                    preparedList += PreparedEpisodeAudio(
+                        draftEp = ep,
+                        epId = epId,
+                        number = idx + 1,
+                        title = cleanEpTitle,
+                        paragraphs = paragraphs,
+                        durationSeconds = ep.durationSeconds.coerceAtLeast(1),
+                        audioBytes = bytes,
+                        fileExt = ext,
+                        sourceLabel = ep.localFileName?.let { "File: $it" } ?: "Tệp thu âm"
+                    )
+                } else {
+                    val voice = ep.narrationEngine.geminiVoice ?: GeminiVoice.CHARON
+                    _controls.update {
+                        it.copy(
+                            githubPublishStatus = GitHubPublishStatus.Running(
+                                step = 1,
+                                message = "Bước 1/3: Đang tạo giọng ${voice.displayName} (tập ${idx + 1}/${validEpisodes.size})..."
+                            )
+                        )
+                    }
+                    val tempEp = Episode(
+                        id = epId,
+                        storyId = storyId,
+                        number = idx + 1,
+                        title = cleanEpTitle,
+                        durationSeconds = ep.durationSeconds.coerceAtLeast(15),
+                        paragraphs = paragraphs,
+                        narrationEngine = ep.narrationEngine,
+                        voiceSpeed = ep.voiceSpeed,
+                        voicePitch = ep.voicePitch
+                    )
+                    val synthResult = audioManager.synthesizeEpisodeToFileForPublish(tempEp, voice)
+                    if (synthResult.isFailure) {
+                        val errMsg = synthResult.exceptionOrNull()?.localizedMessage
+                            ?: "Lỗi tạo giọng ${voice.displayName} ở tập ${idx + 1}."
+                        _controls.update {
+                            it.copy(
+                                isPublishingStory = false,
+                                githubPublishStatus = GitHubPublishStatus.Error(errMsg)
+                            )
+                        }
+                        return@launch
+                    }
+                    val (audioFile, measuredSec) = synthResult.getOrThrow()
+                    val ext = if (audioFile.extension.equals("mp3", ignoreCase = true)) "mp3" else "wav"
+                    val bytes = runCatching { audioFile.readBytes() }.getOrNull()
+                    if (bytes == null || bytes.isEmpty()) {
+                        _controls.update {
+                            it.copy(
+                                isPublishingStory = false,
+                                githubPublishStatus = GitHubPublishStatus.Error("Không thể đọc dữ liệu WAV vừa tạo ở tập ${idx + 1}.")
+                            )
+                        }
+                        return@launch
+                    }
+                    preparedList += PreparedEpisodeAudio(
+                        draftEp = ep,
+                        epId = epId,
+                        number = idx + 1,
+                        title = cleanEpTitle,
+                        paragraphs = paragraphs,
+                        durationSeconds = measuredSec.coerceAtLeast(1),
+                        audioBytes = bytes,
+                        fileExt = ext,
+                        sourceLabel = "Giọng ${voice.displayName} • Gemini TTS"
+                    )
                 }
-                _multiEpisodeAiState.value = MultiEpisodeAiUiState.Idle
+            }
+
+            // Step 2: Upload audio files to GitHub
+            val draftInputs = mutableListOf<PublishEpisodeDraftInput>()
+            val createdEpisodes = mutableListOf<Episode>()
+            val draftToRealId = mutableMapOf<String, String>()
+
+            for ((idx, item) in preparedList.withIndex()) {
+                _controls.update {
+                    it.copy(
+                        githubPublishStatus = GitHubPublishStatus.Running(
+                            step = 2,
+                            message = "Bước 2/3: Đang đẩy audio tập ${idx + 1}/${preparedList.size} lên GitHub..."
+                        )
+                    )
+                }
+                val uploadRes = githubSync.uploadAudioFile(
+                    config = cfg,
+                    categorySlug = safeCategory.slug,
+                    storyId = storyId,
+                    episodeId = item.epId,
+                    fileExtension = item.fileExt,
+                    audioBytes = item.audioBytes
+                )
+                if (uploadRes.isFailure) {
+                    val errMsg = uploadRes.exceptionOrNull()?.localizedMessage
+                        ?: "Lỗi đẩy file âm thanh tập ${idx + 1} lên GitHub."
+                    _controls.update {
+                        it.copy(
+                            isPublishingStory = false,
+                            githubPublishStatus = GitHubPublishStatus.Error(errMsg)
+                        )
+                    }
+                    return@launch
+                }
+                val rawAudioUrl = uploadRes.getOrThrow()
+                draftToRealId[item.draftEp.draftId] = item.epId
+
+                draftInputs += PublishEpisodeDraftInput(
+                    draftId = item.draftEp.draftId,
+                    number = item.number,
+                    title = item.title,
+                    durationSeconds = item.durationSeconds,
+                    paragraphs = item.paragraphs,
+                    audioSourceLabel = item.sourceLabel,
+                    narrationEngine = item.draftEp.narrationEngine,
+                    voiceSpeed = item.draftEp.voiceSpeed,
+                    voicePitch = item.draftEp.voicePitch,
+                    audioUrl = rawAudioUrl
+                )
+
+                createdEpisodes += Episode(
+                    id = item.epId,
+                    storyId = storyId,
+                    number = item.number,
+                    title = item.title,
+                    durationSeconds = item.durationSeconds,
+                    paragraphs = item.paragraphs,
+                    audioSourceLabel = item.sourceLabel,
+                    narrationEngine = item.draftEp.narrationEngine,
+                    voiceSpeed = item.draftEp.voiceSpeed,
+                    voicePitch = item.draftEp.voicePitch,
+                    audioUrl = rawAudioUrl
+                )
+            }
+
+            // Step 3: Upsert stories.json on GitHub + sync Firestore mirror
+            _controls.update {
+                it.copy(
+                    githubPublishStatus = GitHubPublishStatus.Running(
+                        step = 3,
+                        message = "Bước 3/3: Đang cập nhật stories.json & đồng bộ trang chủ..."
+                    )
+                )
+            }
+
+            val artworkForCategory = draft.sourceArtwork ?: when (safeCategory) {
+                StoryCategory.FOLKLORE -> ArtworkStyle.WELL
+                StoryCategory.TRUE_SPIRITUAL -> ArtworkStyle.HERO_BAN_MUONG
+                StoryCategory.URBAN_MYSTERY -> ArtworkStyle.ROOM_404
+                StoryCategory.BEDTIME_STRANGE -> ArtworkStyle.MOUNTAIN_PASS
+                StoryCategory.ALL -> ArtworkStyle.RIVER_SHRINE
+            }
+            val primaryVoiceName = createdEpisodes.firstOrNull()?.selectedVoice?.displayName ?: "Charon"
+
+            val newStory = Story(
+                id = storyId,
+                title = cleanTitle.take(140),
+                subtitle = draft.subtitle.trim().ifEmpty { "Tác phẩm Studio Sáng Tạo" }.take(200),
+                category = safeCategory,
+                narrator = primaryVoiceName,
+                listenCount = 0L,
+                badgeText = draft.badgeText.trim().take(30).ifEmpty { "Mới" },
+                synopsis = draft.synopsis.trim().ifEmpty { "Kịch bản tâm linh đêm khuya." }.take(1500),
+                tags = tags,
+                artwork = artworkForCategory,
+                coverDrawableRes = null,
+                episodes = createdEpisodes,
+                isFeatured = draft.sourceIsFeatured,
+                coverDrawableName = draft.sourceCoverDrawableName
+            )
+
+            val upsertRes = githubSync.upsertStoryInStoriesJson(cfg, newStory)
+            if (upsertRes.isFailure) {
+                val errMsg = upsertRes.exceptionOrNull()?.localizedMessage
+                    ?: "Không thể cập nhật stories.json trên GitHub."
                 _controls.update {
                     it.copy(
                         isPublishingStory = false,
-                        showCreatorStudioOverlay = false,
-                        selectedTab = MainTab.DISCOVER,
-                        selectedDetailStoryId = createdStory.id,
-                        creatorDraft = CreatorStoryDraft(),
-                        syncFeedbackBanner = "Đã xuất bản \"${createdStory.title}\" (${createdStory.episodes.size} tập) lên Trang chủ!"
+                        githubPublishStatus = GitHubPublishStatus.Error(errMsg)
+                    )
+                }
+                return@launch
+            }
+
+            val updatedGhList = upsertRes.getOrDefault(listOf(newStory))
+            _githubStoriesFlow.value = updatedGhList
+            localFallbackStore.saveCachedGitHubStories(updatedGhList)
+
+            // Also mirror to Admin's Firestore collection for unified listenCount / edits
+            repository.publishGeneratedStory(
+                title = newStory.title,
+                subtitle = newStory.subtitle,
+                category = newStory.category,
+                synopsis = newStory.synopsis,
+                tags = newStory.tags,
+                badgeText = newStory.badgeText,
+                episodesInput = draftInputs,
+                customStoryId = storyId,
+                episodeIdOverrides = draftToRealId,
+                narratorName = primaryVoiceName
+            )
+
+            // Save local uploaded audio copy if any so creator plays instantaneously too
+            validEpisodes.forEach { ep ->
+                val realId = draftToRealId[ep.draftId]
+                val localUri = ep.localAudioUri
+                if (realId != null && localUri != null) {
+                    audioManager.saveUploadedEpisodeAudio(realId, localUri)
+                }
+            }
+
+            _multiEpisodeAiState.value = MultiEpisodeAiUiState.Idle
+            _controls.update {
+                it.copy(
+                    isPublishingStory = false,
+                    githubCatalogError = null,
+                    githubPublishStatus = GitHubPublishStatus.Success(
+                        "Đã đẩy ${createdEpisodes.size} tập & cập nhật stories.json thành công!"
+                    ),
+                    showCreatorStudioOverlay = false,
+                    selectedTab = MainTab.DISCOVER,
+                    selectedDetailStoryId = newStory.id,
+                    creatorDraft = CreatorStoryDraft(),
+                    syncFeedbackBanner = "Đã xuất bản \"${newStory.title}\" lên GitHub!"
+                )
+            }
+        }
+    }
+
+    fun loadBuiltInStoryIntoStudio(story: Story) {
+        if (!_controls.value.isCreatorMode) return
+        audioManager.stopVoicePreview()
+        val draftEpisodes = story.episodes.mapIndexed { idx, ep ->
+            val pureScript = TtsProsodyParser.sanitizePureNarrationScript(ep.paragraphs.joinToString("\n\n"))
+            CreatorDraftEpisode(
+                draftId = "builtin_${ep.id}",
+                presetEpisodeId = ep.id,
+                number = ep.number.coerceAtLeast(idx + 1),
+                title = ep.title,
+                scriptText = pureScript,
+                narrationEngine = ep.narrationEngine,
+                voiceSpeed = ep.voiceSpeed,
+                voicePitch = ep.voicePitch,
+                durationSeconds = ep.durationSeconds
+            )
+        }
+        _controls.update {
+            it.copy(
+                creatorDraft = CreatorStoryDraft(
+                    sourceStoryId = story.id,
+                    sourceArtwork = story.artwork,
+                    sourceCoverDrawableName = story.coverDrawableName,
+                    sourceIsFeatured = story.isFeatured,
+                    title = story.title,
+                    subtitle = story.subtitle,
+                    category = story.category,
+                    synopsis = story.synopsis,
+                    tagsText = story.tags.joinToString(", "),
+                    badgeText = story.badgeText,
+                    episodes = draftEpisodes
+                ),
+                githubPublishStatus = GitHubPublishStatus.Idle,
+                syncFeedbackBanner = "Đã nạp \"${story.title}\" (${story.episodes.size} tập) vào Studio."
+            )
+        }
+    }
+
+    fun publishBuiltInStoryToGitHub(story: Story) {
+        if (!_controls.value.isCreatorMode || _controls.value.isPublishingStory) return
+        val cfg = _controls.value.githubConfig
+        if (!cfg.isPublishConfigured) {
+            _controls.update {
+                it.copy(
+                    githubPublishStatus = GitHubPublishStatus.Error(
+                        "Thiếu GitHub Token (PAT)! Vui lòng nhập PAT ở tab Sáng tác & Xuất bản trước."
+                    ),
+                    syncFeedbackBanner = "Vui lòng nhập GitHub Token (PAT) trước khi đẩy kho mẫu lên GitHub."
+                )
+            }
+            return
+        }
+
+        audioManager.stopVoicePreview()
+        viewModelScope.launch {
+            _controls.update { it.copy(isPublishingStory = true) }
+            repository.savePublicGitHubConfig(cfg)
+            val result = synthesizeAndPublishSingleStoryToGitHub(
+                cfg = cfg,
+                story = story,
+                storyPrefixLabel = ""
+            )
+            result.onSuccess { publishedStory ->
+                _controls.update {
+                    it.copy(
+                        isPublishingStory = false,
+                        githubCatalogError = null,
+                        githubPublishStatus = GitHubPublishStatus.Success(
+                            "Đã đồng bộ \"${publishedStory.title}\" (${publishedStory.episodes.size} tập) lên GitHub!"
+                        ),
+                        syncFeedbackBanner = "Đã xuất bản \"${publishedStory.title}\" (10 tập) lên GitHub!"
                     )
                 }
             }.onFailure { err ->
                 _controls.update {
                     it.copy(
                         isPublishingStory = false,
-                        syncFeedbackBanner = err.localizedMessage ?: "Không thể xuất bản truyện lên Firestore."
+                        githubPublishStatus = GitHubPublishStatus.Error(
+                            err.localizedMessage ?: "Lỗi xuất bản \"${story.title}\" lên GitHub."
+                        ),
+                        syncFeedbackBanner = err.localizedMessage ?: "Lỗi xuất bản lên GitHub."
                     )
                 }
             }
         }
     }
 
+    fun publishAllBuiltInStoriesToGitHub() {
+        if (!_controls.value.isCreatorMode || _controls.value.isPublishingStory) return
+        val cfg = _controls.value.githubConfig
+        if (!cfg.isPublishConfigured) {
+            _controls.update {
+                it.copy(
+                    githubPublishStatus = GitHubPublishStatus.Error(
+                        "Thiếu GitHub Token (PAT)! Vui lòng nhập PAT ở tab Sáng tác & Xuất bản trước."
+                    ),
+                    syncFeedbackBanner = "Vui lòng nhập GitHub Token (PAT) trước khi đồng bộ toàn bộ kho truyện."
+                )
+            }
+            return
+        }
+
+        audioManager.stopVoicePreview()
+        val storiesToPublish = StoryCatalog.stories
+        viewModelScope.launch {
+            _controls.update { it.copy(isPublishingStory = true) }
+            repository.savePublicGitHubConfig(cfg)
+            var syncedCount = 0
+            for ((idx, story) in storiesToPublish.withIndex()) {
+                val res = synthesizeAndPublishSingleStoryToGitHub(
+                    cfg = cfg,
+                    story = story,
+                    storyPrefixLabel = "[Bộ ${idx + 1}/${storiesToPublish.size}] "
+                )
+                if (res.isFailure) {
+                    val errMsg = res.exceptionOrNull()?.localizedMessage
+                        ?: "Dừng tại bộ ${idx + 1}/${storiesToPublish.size} (${story.title})."
+                    _controls.update {
+                        it.copy(
+                            isPublishingStory = false,
+                            githubPublishStatus = GitHubPublishStatus.Error(
+                                "Đã đồng bộ $syncedCount/${storiesToPublish.size} bộ. $errMsg"
+                            ),
+                            syncFeedbackBanner = "Đã đồng bộ $syncedCount/${storiesToPublish.size} bộ. $errMsg"
+                        )
+                    }
+                    return@launch
+                }
+                syncedCount++
+            }
+            _controls.update {
+                it.copy(
+                    isPublishingStory = false,
+                    githubCatalogError = null,
+                    githubPublishStatus = GitHubPublishStatus.Success(
+                        "Hoàn tất! Đã xuất bản đủ $syncedCount bộ truyện (mỗi bộ 10 tập) lên GitHub."
+                    ),
+                    syncFeedbackBanner = "Đã đồng bộ toàn bộ $syncedCount bộ (120 tập) lên GitHub!"
+                )
+            }
+        }
+    }
+
+    private suspend fun synthesizeAndPublishSingleStoryToGitHub(
+        cfg: GitHubSyncConfig,
+        story: Story,
+        storyPrefixLabel: String
+    ): Result<Story> {
+        val existingRemoteStory = _githubStoriesFlow.value.find { it.id == story.id }
+        val existingRemoteEpMap = existingRemoteStory?.episodes?.associateBy { it.id }.orEmpty()
+        val updatedEpisodes = mutableListOf<Episode>()
+        val draftInputs = mutableListOf<PublishEpisodeDraftInput>()
+
+        for ((epIdx, ep) in story.episodes.withIndex()) {
+            val existingRemoteEp = existingRemoteEpMap[ep.id]
+            val existingAudioUrl = existingRemoteEp?.audioUrl?.takeIf { it.startsWith("https://") }
+            if (existingAudioUrl != null) {
+                val keptEp = ep.copy(
+                    audioUrl = existingAudioUrl,
+                    durationSeconds = existingRemoteEp.durationSeconds.coerceAtLeast(ep.durationSeconds),
+                    audioSourceLabel = existingRemoteEp.audioSourceLabel ?: ep.audioSourceLabel
+                )
+                updatedEpisodes += keptEp
+                draftInputs += PublishEpisodeDraftInput(
+                    draftId = keptEp.id,
+                    number = keptEp.number,
+                    title = keptEp.title,
+                    durationSeconds = keptEp.durationSeconds,
+                    paragraphs = keptEp.paragraphs,
+                    audioSourceLabel = keptEp.audioSourceLabel,
+                    narrationEngine = keptEp.narrationEngine,
+                    voiceSpeed = keptEp.voiceSpeed,
+                    voicePitch = keptEp.voicePitch,
+                    audioUrl = existingAudioUrl
+                )
+                continue
+            }
+
+            val voice = ep.selectedVoice
+            _controls.update {
+                it.copy(
+                    githubPublishStatus = GitHubPublishStatus.Running(
+                        step = 1,
+                        message = "${storyPrefixLabel}Bước 1/3: Tạo giọng ${voice.displayName} • ${story.title} (${epIdx + 1}/${story.episodes.size})..."
+                    )
+                )
+            }
+            val synthRes = audioManager.synthesizeEpisodeToFileForPublish(ep, voice)
+            if (synthRes.isFailure) {
+                return Result.failure(
+                    synthRes.exceptionOrNull()
+                        ?: Exception("Lỗi tạo giọng ${voice.displayName} cho ${story.title} tập ${ep.number}.")
+                )
+            }
+            val (audioFile, measuredSec) = synthRes.getOrThrow()
+            val ext = if (audioFile.extension.equals("mp3", ignoreCase = true)) "mp3" else "wav"
+            val bytes = runCatching { audioFile.readBytes() }.getOrNull()
+            if (bytes == null || bytes.isEmpty()) {
+                return Result.failure(
+                    Exception("Dữ liệu âm thanh rỗng ở ${story.title} tập ${ep.number}.")
+                )
+            }
+
+            _controls.update {
+                it.copy(
+                    githubPublishStatus = GitHubPublishStatus.Running(
+                        step = 2,
+                        message = "${storyPrefixLabel}Bước 2/3: Đẩy audio ${story.title} tập ${epIdx + 1}/${story.episodes.size}..."
+                    )
+                )
+            }
+            val uploadRes = githubSync.uploadAudioFile(
+                config = cfg,
+                categorySlug = story.category.slug,
+                storyId = story.id,
+                episodeId = ep.id,
+                fileExtension = ext,
+                audioBytes = bytes
+            )
+            if (uploadRes.isFailure) {
+                return Result.failure(
+                    uploadRes.exceptionOrNull()
+                        ?: Exception("Lỗi đẩy audio ${story.title} tập ${ep.number} lên GitHub.")
+                )
+            }
+            val rawUrl = uploadRes.getOrThrow()
+            val label = "Giọng ${voice.displayName} • Gemini TTS"
+            val finalEp = ep.copy(
+                durationSeconds = measuredSec.coerceAtLeast(1),
+                audioSourceLabel = label,
+                audioUrl = rawUrl
+            )
+            updatedEpisodes += finalEp
+            draftInputs += PublishEpisodeDraftInput(
+                draftId = finalEp.id,
+                number = finalEp.number,
+                title = finalEp.title,
+                durationSeconds = finalEp.durationSeconds,
+                paragraphs = finalEp.paragraphs,
+                audioSourceLabel = label,
+                narrationEngine = finalEp.narrationEngine,
+                voiceSpeed = finalEp.voiceSpeed,
+                voicePitch = finalEp.voicePitch,
+                audioUrl = rawUrl
+            )
+        }
+
+        _controls.update {
+            it.copy(
+                githubPublishStatus = GitHubPublishStatus.Running(
+                    step = 3,
+                    message = "${storyPrefixLabel}Bước 3/3: Cập nhật stories.json cho ${story.title}..."
+                )
+            )
+        }
+        val finalStory = story.copy(episodes = updatedEpisodes)
+        val upsertRes = githubSync.upsertStoryInStoriesJson(cfg, finalStory)
+        if (upsertRes.isFailure) {
+            return Result.failure(
+                upsertRes.exceptionOrNull() ?: Exception("Không thể cập nhật stories.json cho ${story.title}.")
+            )
+        }
+        val updatedGhList = upsertRes.getOrDefault(listOf(finalStory))
+        _githubStoriesFlow.value = updatedGhList
+        localFallbackStore.saveCachedGitHubStories(updatedGhList)
+
+        repository.publishGeneratedStory(
+            title = finalStory.title,
+            subtitle = finalStory.subtitle,
+            category = finalStory.category,
+            synopsis = finalStory.synopsis,
+            tags = finalStory.tags,
+            badgeText = finalStory.badgeText,
+            episodesInput = draftInputs,
+            customStoryId = finalStory.id,
+            episodeIdOverrides = updatedEpisodes.associate { it.id to it.id },
+            narratorName = finalStory.narrator
+        )
+        return Result.success(finalStory)
+    }
+
     fun deleteStoryFromCreator(storyId: String) {
         if (!_controls.value.isCreatorMode) return
         val targetStory = uiState.value.allStories.find { it.id == storyId }
+        val cfg = _controls.value.githubConfig
         viewModelScope.launch {
             val res = repository.deleteStoryAndEpisodes(storyId)
-            res.onSuccess {
-                targetStory?.episodes?.forEach { ep ->
-                    audioManager.clearUploadedEpisodeAudio(ep.id)
+            if (cfg.isPublishConfigured) {
+                githubSync.deleteStoryFromStoriesJson(cfg, storyId).onSuccess { remaining ->
+                    _githubStoriesFlow.value = remaining
+                    localFallbackStore.saveCachedGitHubStories(remaining)
                 }
-                _controls.update {
-                    it.copy(
-                        selectedDetailStoryId = if (it.selectedDetailStoryId == storyId) null else it.selectedDetailStoryId,
-                        editingStoryId = if (it.editingStoryId == storyId) null else it.editingStoryId,
-                        syncFeedbackBanner = "Đã xóa truyện khỏi trang chủ."
-                    )
-                }
-            }.onFailure { err ->
-                _controls.update {
-                    it.copy(syncFeedbackBanner = err.localizedMessage ?: "Không thể xóa truyện.")
-                }
+            } else {
+                val filtered = _githubStoriesFlow.value.filterNot { it.id == storyId }
+                _githubStoriesFlow.value = filtered
+                localFallbackStore.saveCachedGitHubStories(filtered)
+            }
+            targetStory?.episodes?.forEach { ep ->
+                audioManager.clearUploadedEpisodeAudio(ep.id)
+            }
+            _controls.update {
+                it.copy(
+                    selectedDetailStoryId = if (it.selectedDetailStoryId == storyId) null else it.selectedDetailStoryId,
+                    editingStoryId = if (it.editingStoryId == storyId) null else it.editingStoryId,
+                    syncFeedbackBanner = if (res.isSuccess || cfg.isPublishConfigured) {
+                        "Đã xóa truyện khỏi trang chủ."
+                    } else {
+                        res.exceptionOrNull()?.localizedMessage ?: "Không thể xóa truyện."
+                    }
+                )
             }
         }
     }
@@ -840,7 +1565,30 @@ class StoryViewModel(
         synopsis: String
     ) {
         if (!_controls.value.isCreatorMode) return
+        val cfg = _controls.value.githubConfig
         viewModelScope.launch {
+            val existingGhStory = _githubStoriesFlow.value.find { it.id == storyId }
+            var ghSynced = false
+            if (existingGhStory != null) {
+                val updatedGhStory = existingGhStory.copy(
+                    title = title.trim().ifEmpty { existingGhStory.title }.take(140),
+                    subtitle = subtitle.trim().take(200),
+                    category = if (category == StoryCategory.ALL) StoryCategory.FOLKLORE else category,
+                    badgeText = badgeText.trim().ifEmpty { "Full" }.take(30),
+                    synopsis = synopsis.trim().take(1500)
+                )
+                if (cfg.isPublishConfigured) {
+                    githubSync.upsertStoryInStoriesJson(cfg, updatedGhStory).onSuccess { list ->
+                        _githubStoriesFlow.value = list
+                        localFallbackStore.saveCachedGitHubStories(list)
+                        ghSynced = true
+                    }
+                } else {
+                    val localUpdated = _githubStoriesFlow.value.map { if (it.id == storyId) updatedGhStory else it }
+                    _githubStoriesFlow.value = localUpdated
+                    localFallbackStore.saveCachedGitHubStories(localUpdated)
+                }
+            }
             val result = repository.updateStoryDetails(
                 storyId = storyId,
                 title = title,
@@ -852,8 +1600,8 @@ class StoryViewModel(
             _controls.update {
                 it.copy(
                     editingStoryId = null,
-                    syncFeedbackBanner = if (result.isSuccess) {
-                        "Đã đồng bộ thông tin truyện lên đám mây."
+                    syncFeedbackBanner = if (ghSynced || result.isSuccess) {
+                        "Đã đồng bộ thông tin truyện lên kho dữ liệu."
                     } else {
                         result.exceptionOrNull()?.localizedMessage ?: "Không thể lưu thay đổi truyện."
                     }
@@ -1190,6 +1938,8 @@ class StoryViewModel(
 
     fun releaseForSignOut() {
         syncObserverJob?.cancel()
+        githubPointerJob?.cancel()
+        githubRefreshJob?.cancel()
         geminiJob?.cancel()
         multiEpisodeGeminiJob?.cancel()
         audioManager.release()
@@ -1198,6 +1948,8 @@ class StoryViewModel(
     override fun onCleared() {
         super.onCleared()
         syncObserverJob?.cancel()
+        githubPointerJob?.cancel()
+        githubRefreshJob?.cancel()
         geminiJob?.cancel()
         multiEpisodeGeminiJob?.cancel()
         audioManager.release()

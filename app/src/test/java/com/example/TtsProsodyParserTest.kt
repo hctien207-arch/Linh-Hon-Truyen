@@ -38,20 +38,36 @@ class TtsProsodyParserTest {
     }
 
     @Test
-    fun allCatalogStoriesAreFullWithCompleteEpisodesAndProsodyDirections() {
+    fun allCatalogStoriesAreFullWithCompleteTenEpisodesAndProsodyDirections() {
+        assertEquals(12, StoryCatalog.stories.size)
+        val categories = com.example.model.StoryCategory.entries.filter {
+            it != com.example.model.StoryCategory.ALL
+        }
+        categories.forEach { category ->
+            val countInCat = StoryCatalog.stories.count { it.category == category }
+            assertEquals("Expected 3 stories in ${category.name}", 3, countInCat)
+        }
+
+        val seenStoryIds = mutableSetOf<String>()
         val seenEpisodeIds = mutableSetOf<String>()
         StoryCatalog.stories.forEach { story ->
+            assertTrue(seenStoryIds.add(story.id))
             assertEquals("Charon", story.narrator)
             assertEquals("Full", story.badgeText)
-            assertEquals(4, story.episodes.size)
+            assertEquals(10, story.episodes.size)
             story.episodes.forEachIndexed { index, ep ->
+                assertEquals(story.id, ep.storyId)
                 assertEquals(index + 1, ep.number)
                 assertTrue(seenEpisodeIds.add(ep.id))
                 assertTrue(ep.paragraphs.size >= 4)
                 val joined = ep.paragraphs.joinToString(" ")
                 assertTrue(joined.contains("[whispering]") || joined.contains("[calm]"))
+                val pure = TtsProsodyParser.sanitizePureNarrationScript(ep.paragraphs.joinToString("\n\n"))
+                assertFalse(pure.contains("["))
+                assertFalse(pure.contains("]"))
             }
         }
+        assertEquals(120, seenEpisodeIds.size)
     }
 
     @Test
@@ -80,6 +96,68 @@ class TtsProsodyParserTest {
         assertTrue(sanitized.contains("\n\n"))
         assertTrue(sanitized.contains("Gần hơn — ngay sau lưng..."))
         assertEquals("2026", com.example.ui.CREATOR_ADMIN_PIN)
-        assertTrue(com.example.model.TtsEngineType.DEVICE_UNLIMITED.label.contains("Tiếng Việt"))
+        assertEquals(
+            listOf("Charon", "Kore", "Fenrir", "Aoede"),
+            com.example.model.TtsEngineType.geminiVoices.map { it.geminiVoice?.apiName }
+        )
+    }
+
+    @Test
+    fun gitHubConfigAndVoiceMappingSupportCacheBustingAndNewVoices() {
+        val cfg = com.example.model.GitHubSyncConfig(
+            username = "daica",
+            repoName = "kho-truyen-audio",
+            branch = "main",
+            personalAccessToken = "ghp_test_token"
+        )
+        assertTrue(cfg.isReadConfigured)
+        assertTrue(cfg.isPublishConfigured)
+        assertEquals(
+            "https://raw.githubusercontent.com/daica/kho-truyen-audio/main/stories.json?t=1700000000",
+            cfg.buildRawStoriesJsonUrl(1700000000L)
+        )
+        assertEquals(
+            "https://raw.githubusercontent.com/daica/kho-truyen-audio/main/audio/truyen-ma-dan-gian/story1-ep1.wav",
+            cfg.buildRawAudioUrl(com.example.model.StoryCategory.FOLKLORE.slug, "story1-ep1.wav")
+        )
+        assertEquals(
+            com.example.model.TtsEngineType.GEMINI_KORE,
+            com.example.model.TtsEngineType.fromRaw("GEMINI_KORE")
+        )
+        assertEquals(
+            com.example.model.TtsEngineType.GEMINI_FENRIR,
+            com.example.model.TtsEngineType.fromRaw("GEMINI_FENRIR")
+        )
+        assertEquals(
+            com.example.model.TtsEngineType.GEMINI_AOEDE,
+            com.example.model.TtsEngineType.fromRaw("GEMINI_AOEDE")
+        )
+        assertEquals(
+            com.example.model.TtsEngineType.GEMINI_CHARON,
+            com.example.model.TtsEngineType.fromRaw("DEVICE_UNLIMITED")
+        )
+    }
+
+    @Test
+    fun appConfigHardcodesDefaultGitHubRepoAndLeavesPatEmpty() {
+        assertEquals(
+            "https://raw.githubusercontent.com/hctien207-arch/Linh-Hon-Truyen/main/stories.json",
+            com.example.config.AppConfig.DEFAULT_STORIES_URL
+        )
+        val defaultCfg = com.example.model.GitHubSyncConfig()
+        assertEquals("hctien207-arch", defaultCfg.username)
+        assertEquals("Linh-Hon-Truyen", defaultCfg.repoName)
+        assertEquals("main", defaultCfg.branch)
+        assertEquals("", defaultCfg.personalAccessToken)
+        assertTrue(defaultCfg.isReadConfigured)
+        assertFalse(defaultCfg.isPublishConfigured)
+        assertEquals(
+            "https://raw.githubusercontent.com/hctien207-arch/Linh-Hon-Truyen/main/stories.json?t=1700000000",
+            defaultCfg.buildRawStoriesJsonUrl(1700000000L)
+        )
+        assertEquals(
+            "Đang cập nhật kho truyện, vui lòng kiểm tra kết nối mạng và thử lại",
+            com.example.ui.FRIENDLY_CATALOG_EMPTY_OR_OFFLINE
+        )
     }
 }

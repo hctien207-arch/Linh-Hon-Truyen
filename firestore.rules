@@ -67,9 +67,10 @@ service cloud.firestore {
              data.paragraphs is list && data.paragraphs.size() >= 1 && data.paragraphs.size() <= 60 &&
              data.paragraphs[0] is string &&
              (!('audioSourceLabel' in data) || data.audioSourceLabel == null || (data.audioSourceLabel is string && data.audioSourceLabel.size() <= 160)) &&
-             (!('narrationEngine' in data) || data.narrationEngine == null || data.narrationEngine in ['GEMINI_CHARON', 'DEVICE_UNLIMITED', 'LOCAL_FILE']) &&
+             (!('narrationEngine' in data) || data.narrationEngine == null || data.narrationEngine in ['GEMINI_CHARON', 'GEMINI_KORE', 'GEMINI_FENRIR', 'GEMINI_AOEDE', 'LOCAL_FILE']) &&
              (!('voiceSpeed' in data) || data.voiceSpeed == null || (data.voiceSpeed is number && data.voiceSpeed >= 0.5 && data.voiceSpeed <= 2.0)) &&
              (!('voicePitch' in data) || data.voicePitch == null || (data.voicePitch is number && data.voicePitch >= 0.4 && data.voicePitch <= 1.6)) &&
+             (!('audioUrl' in data) || data.audioUrl == null || (data.audioUrl is string && data.audioUrl.size() <= 500 && data.audioUrl.matches('^https://.*'))) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
@@ -158,7 +159,7 @@ service cloud.firestore {
                        ]) &&
                        incoming().keys().hasOnly([
                          'storyId', 'number', 'title', 'durationSeconds', 'paragraphs', 'audioSourceLabel',
-                         'narrationEngine', 'voiceSpeed', 'voicePitch', 'createdAt', 'updatedAt'
+                         'narrationEngine', 'voiceSpeed', 'voicePitch', 'audioUrl', 'createdAt', 'updatedAt'
                        ]) &&
                        isValidEpisode(incoming()) &&
                        existsAfter(/databases/$(database)/documents/users/$(userId)/stories/$(incoming().storyId));
@@ -172,7 +173,7 @@ service cloud.firestore {
                          // Action 1: Edit episode title, transcript/script, order, duration, or audio settings
                          incoming().diff(existing()).affectedKeys().hasOnly([
                            'number', 'title', 'durationSeconds', 'paragraphs', 'audioSourceLabel',
-                           'narrationEngine', 'voiceSpeed', 'voicePitch', 'updatedAt'
+                           'narrationEngine', 'voiceSpeed', 'voicePitch', 'audioUrl', 'updatedAt'
                          ]) ||
                          // Action 2: Sync resolved WAV/MP3 audio duration and source label
                          incoming().diff(existing()).affectedKeys().hasOnly([
@@ -181,6 +182,18 @@ service cloud.firestore {
                        );
 
       allow delete: if isSignedIn() && isOwner(userId) && isValidId(episodeId);
+    }
+
+    match /app_config/github_catalog {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow write: if isSignedIn() &&
+                      incoming().keys().hasAll(['username', 'repoName', 'branch', 'updatedAt']) &&
+                      incoming().keys().hasOnly(['username', 'repoName', 'branch', 'updatedAt']) &&
+                      incoming().username is string && incoming().username.size() >= 1 && incoming().username.size() <= 80 &&
+                      incoming().repoName is string && incoming().repoName.size() >= 1 && incoming().repoName.size() <= 120 &&
+                      incoming().branch is string && incoming().branch.size() >= 1 && incoming().branch.size() <= 80 &&
+                      incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
     }
 
     match /users/{userId}/progress/{episodeId} {

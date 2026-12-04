@@ -6,6 +6,7 @@ import com.example.audio.ProsodySegment
 import com.example.audio.TtsProsodyParser
 import com.example.audio.VoiceMood
 import com.example.model.Episode
+import com.example.model.GeminiVoice
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -39,10 +40,9 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
-private const val TAG = "GeminiCharonTts"
+private const val TAG = "GeminiTtsService"
 private const val PRIMARY_TTS_TIMEOUT_MS = 35_000L
 private const val FALLBACK_TTS_TIMEOUT_MS = 45_000L
-private const val CHARON_VOICE_NAME = "Charon"
 private const val PRIMARY_TTS_MODEL = "gemini-3.8-flash-tts"
 private const val FALLBACK_TTS_MODEL = "gemini-3.8-flash-lite-tts"
 
@@ -66,30 +66,26 @@ class GeminiCharonTtsService(private val context: Context) {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inFlightJobs = ConcurrentHashMap<String, Deferred<Result<File>>>()
+    private val modelCache = ConcurrentHashMap<Pair<String, String>, GenerativeModel>()
 
-    private fun createTtsModel(modelName: String): GenerativeModel =
-        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-            modelName = modelName,
-            generationConfig = generationConfig {
-                responseModalities = listOf(ResponseModality.AUDIO)
-                speechConfig = SpeechConfig(
-                    voice = Voice(CHARON_VOICE_NAME),
-                    languageCode = "vi-VN"
-                )
-            }
-        )
-
-    private val primaryTtsModel: GenerativeModel by lazy {
-        createTtsModel(PRIMARY_TTS_MODEL)
-    }
-
-    private val fallbackTtsModel: GenerativeModel by lazy {
-        createTtsModel(FALLBACK_TTS_MODEL)
+    private fun getOrCreateTtsModel(modelName: String, voice: GeminiVoice): GenerativeModel {
+        return modelCache.computeIfAbsent(modelName to voice.apiName) {
+            Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+                modelName = modelName,
+                generationConfig = generationConfig {
+                    responseModalities = listOf(ResponseModality.AUDIO)
+                    speechConfig = SpeechConfig(
+                        voice = Voice(voice.apiName),
+                        languageCode = "vi-VN"
+                    )
+                }
+            )
+        }
     }
 
     // Store synthesized episode WAVs in filesDir so they persist across restarts and never re-spend quota.
     private val persistentAudioDir: File by lazy {
-        File(context.filesDir, "charon_tts_episodes").apply { mkdirs() }
+        File(context.filesDir, "gemini_tts_episodes").apply { mkdirs() }
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
@@ -107,28 +103,32 @@ class GeminiCharonTtsService(private val context: Context) {
         return false
     }
 
-    suspend fun synthesizeEpisodeToFile(episode: Episode): Result<File> = withContext(Dispatchers.IO) {
+    suspend fun synthesizeEpisodeToFile(
+        episode: Episode,
+        voice: GeminiVoice = episode.selectedVoice
+    ): Result<File> = withContext(Dispatchers.IO) {
         val rawCombined = episode.paragraphs.joinToString("\n\n").trim()
         val cleanText = TtsProsodyParser.stripTags(rawCombined)
         if (cleanText.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("Nội dung tập truyện trống."))
         }
 
-        val cacheKey = sha256Short("${episode.id}_$rawCombined")
-        val cachedWav = File(persistentAudioDir, "charon_ep_$cacheKey.wav")
+        val cacheKey = sha256Short("${episode.id}_${voice.apiName}_$rawCombined")
+        val cachedWav = File(persistentAudioDir, "gemini_${voice.apiName.lowercase()}_$cacheKey.wav")
         if (cachedWav.exists() && cachedWav.length() > 64L) {
             return@withContext Result.success(cachedWav)
         }
-        val cachedMp3 = File(persistentAudioDir, "charon_ep_$cacheKey.mp3")
+        val cachedMp3 = File(persistentAudioDir, "gemini_${voice.apiName.lowercase()}_$cacheKey.mp3")
         if (cachedMp3.exists() && cachedMp3.length() > 64L) {
             return@withContext Result.success(cachedMp3)
         }
 
-        // Deduplicate concurrent requests for the exact same episode so quota is never wasted.
+        // Deduplicate concurrent requests for the exact same episode + voice so quota is never wasted.
         val deferred = inFlightJobs.computeIfAbsent(cacheKey) {
             serviceScope.async {
                 try {
                     performSingleRequestSynthesis(
+                        voice = voice,
                         paragraphs = episode.paragraphs,
                         fallbackPlainText = cleanText,
                         cachedWav = cachedWav,
@@ -142,33 +142,66 @@ class GeminiCharonTtsService(private val context: Context) {
         deferred.await()
     }
 
+    suspend fun synthesizePreviewToFile(
+        sampleText: String,
+        voice: GeminiVoice
+    ): Result<File> = withContext(Dispatchers.IO) {
+        val cleaned = TtsProsodyParser.sanitizePureNarrationScript(sampleText)
+            .take(360)
+            .trim()
+        if (cleaned.isBlank()) {
+            return@withContext Result.failure(IllegalArgumentException("Nhập kịch bản trước khi nghe thử giọng."))
+        }
+        val cacheKey = sha256Short("preview_${voice.apiName}_$cleaned")
+        val cachedWav = File(context.cacheDir, "preview_${voice.apiName.lowercase()}_$cacheKey.wav")
+        if (cachedWav.exists() && cachedWav.length() > 64L) {
+            return@withContext Result.success(cachedWav)
+        }
+        val cachedMp3 = File(context.cacheDir, "preview_${voice.apiName.lowercase()}_$cacheKey.mp3")
+        if (cachedMp3.exists() && cachedMp3.length() > 64L) {
+            return@withContext Result.success(cachedMp3)
+        }
+        performSingleRequestSynthesis(
+            voice = voice,
+            paragraphs = listOf(cleaned),
+            fallbackPlainText = cleaned,
+            cachedWav = cachedWav,
+            cachedMp3 = cachedMp3
+        )
+    }
+
     fun invalidateCacheForEpisode(episode: Episode) {
         val rawCombined = episode.paragraphs.joinToString("\n\n").trim()
-        val cacheKey = sha256Short("${episode.id}_$rawCombined")
-        runCatching {
-            File(persistentAudioDir, "charon_ep_$cacheKey.wav").delete()
-            File(persistentAudioDir, "charon_ep_$cacheKey.mp3").delete()
+        GeminiVoice.entries.forEach { v ->
+            val cacheKey = sha256Short("${episode.id}_${v.apiName}_$rawCombined")
+            runCatching {
+                File(persistentAudioDir, "gemini_${v.apiName.lowercase()}_$cacheKey.wav").delete()
+                File(persistentAudioDir, "gemini_${v.apiName.lowercase()}_$cacheKey.mp3").delete()
+            }
         }
     }
 
     private suspend fun performSingleRequestSynthesis(
+        voice: GeminiVoice,
         paragraphs: List<String>,
         fallbackPlainText: String,
         cachedWav: File,
         cachedMp3: File
     ): Result<File> {
         val ttsPromptContent = buildEpisodeTtsContent(paragraphs, fallbackPlainText)
+        val primaryModel = getOrCreateTtsModel(PRIMARY_TTS_MODEL, voice)
+        val fallbackModel = getOrCreateTtsModel(FALLBACK_TTS_MODEL, voice)
 
         return try {
             val response = try {
                 withTimeout(PRIMARY_TTS_TIMEOUT_MS) {
-                    primaryTtsModel.generateContent(ttsPromptContent)
+                    primaryModel.generateContent(ttsPromptContent)
                 }
             } catch (e: TimeoutCancellationException) {
                 currentCoroutineContext().ensureActive()
-                Log.w(TAG, "Primary TTS ($PRIMARY_TTS_MODEL) timed out; falling back to $FALLBACK_TTS_MODEL", e)
+                Log.w(TAG, "Primary TTS ($PRIMARY_TTS_MODEL / ${voice.apiName}) timed out; falling back to $FALLBACK_TTS_MODEL", e)
                 withTimeout(FALLBACK_TTS_TIMEOUT_MS) {
-                    fallbackTtsModel.generateContent(ttsPromptContent)
+                    fallbackModel.generateContent(ttsPromptContent)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -177,9 +210,9 @@ class GeminiCharonTtsService(private val context: Context) {
                     throw e
                 }
                 currentCoroutineContext().ensureActive()
-                Log.w(TAG, "Primary TTS ($PRIMARY_TTS_MODEL) hit transient error; falling back to $FALLBACK_TTS_MODEL", e)
+                Log.w(TAG, "Primary TTS ($PRIMARY_TTS_MODEL / ${voice.apiName}) hit transient error; falling back to $FALLBACK_TTS_MODEL", e)
                 withTimeout(FALLBACK_TTS_TIMEOUT_MS) {
-                    fallbackTtsModel.generateContent(ttsPromptContent)
+                    fallbackModel.generateContent(ttsPromptContent)
                 }
             }
 
@@ -189,7 +222,7 @@ class GeminiCharonTtsService(private val context: Context) {
 
             if (audioPart == null || audioPart.inlineData.isEmpty()) {
                 return Result.failure(
-                    IllegalStateException("Gemini TTS (Charon) không trả về dữ liệu âm thanh.")
+                    IllegalStateException("Gemini TTS (${voice.displayName}) không trả về dữ liệu âm thanh.")
                 )
             }
 
@@ -207,17 +240,17 @@ class GeminiCharonTtsService(private val context: Context) {
 
             Result.success(targetFile)
         } catch (e: TimeoutCancellationException) {
-            Log.e(TAG, "Charon TTS synthesis timed out after fallback", e)
-            Result.failure(Exception("Quá thời gian tạo giọng Charon. Vui lòng thử lại."))
+            Log.e(TAG, "Gemini TTS (${voice.apiName}) synthesis timed out after fallback", e)
+            Result.failure(Exception("Quá thời gian tạo giọng ${voice.displayName}. Vui lòng thử lại."))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Charon TTS synthesis failed", e)
-            Result.failure(Exception(formatUserFriendlyTtsError(e)))
+            Log.e(TAG, "Gemini TTS (${voice.apiName}) synthesis failed", e)
+            Result.failure(Exception(formatUserFriendlyTtsError(e, voice)))
         }
     }
 
-    private fun formatUserFriendlyTtsError(e: Exception): String {
+    private fun formatUserFriendlyTtsError(e: Exception, voice: GeminiVoice): String {
         val raw = e.message.orEmpty()
         val lower = raw.lowercase()
         val isQuota = e is QuotaExceededException ||
@@ -236,14 +269,14 @@ class GeminiCharonTtsService(private val context: Context) {
             } else {
                 ""
             }
-            return "Đã hết lượt tạo giọng Charon miễn phí hôm nay (10 lượt/ngày). Thử lại sau$retryText, bật gói Blaze hoặc tải file âm thanh (.mp3/.wav) bên dưới."
+            return "Đã hết lượt tạo giọng ${voice.displayName} miễn phí hôm nay. Thử lại sau$retryText hoặc tải file âm thanh (.mp3/.wav)."
         }
 
         if ("app check" in lower || "403" in lower) {
             return "Lỗi xác thực Firebase App Check (403). Vui lòng kiểm tra lại cấu hình."
         }
 
-        return e.localizedMessage?.take(220) ?: "Không thể kết nối Gemini TTS (Charon)."
+        return e.localizedMessage?.take(220) ?: "Không thể kết nối Gemini TTS (${voice.displayName})."
     }
 
     private fun buildEpisodeTtsContent(paragraphs: List<String>, fallbackPlainText: String): Content {

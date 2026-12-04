@@ -33,14 +33,20 @@ import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Publish
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -69,9 +75,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ai.MultiEpisodeAiUiState
+import com.example.model.GitHubPublishStatus
+import com.example.model.GitHubSyncConfig
 import com.example.model.Story
 import com.example.model.StoryCategory
 import com.example.model.TtsEngineType
@@ -191,12 +200,16 @@ fun AdminPinDialog(
 @Composable
 fun CreatorStudioOverlay(
     draft: CreatorStoryDraft,
+    githubConfig: GitHubSyncConfig,
+    githubPublishStatus: GitHubPublishStatus,
     multiEpisodeAiState: MultiEpisodeAiUiState,
     allStories: List<Story>,
     isPublishing: Boolean,
     activePreviewDraftId: String?,
+    loadingPreviewDraftId: String?,
     onClose: () -> Unit,
     onLockCreatorMode: () -> Unit,
+    onUpdateGitHubConfig: (username: String, repoName: String, branch: String, pat: String) -> Unit,
     onGenerateWithAi: (topic: String, episodeCount: Int) -> Unit,
     onUpdateDraftMeta: (
         title: String,
@@ -212,15 +225,19 @@ fun CreatorStudioOverlay(
     onPickEpisodeAudio: (draftId: String) -> Unit,
     onToggleVoicePreview: (draftId: String) -> Unit,
     onPublishStory: () -> Unit,
+    onLoadBuiltInStory: (Story) -> Unit,
+    onPublishBuiltInStory: (Story) -> Unit,
+    onPublishAllBuiltInStories: () -> Unit,
     onEditPublishedStory: (Story) -> Unit,
     onOpenPublishedStoryEpisodes: (Story) -> Unit,
     onDeletePublishedStory: (String) -> Unit
 ) {
     BackHandler(onBack = onClose)
 
-    var selectedStudioTab by remember { mutableIntStateOf(0) } // 0 = Create & Publish, 1 = Manage
+    var selectedStudioTab by remember { mutableIntStateOf(0) } // 0 = Create, 1 = Manage, 2 = Built-in 12x10 Presets
+    var selectedPresetCategory by remember { mutableStateOf(StoryCategory.ALL) }
     var topicInput by remember { mutableStateOf("") }
-    var episodeCountChoice by remember { mutableIntStateOf(3) }
+    var episodeCountChoice by remember { mutableIntStateOf(10) }
     var storyPendingDelete by remember { mutableStateOf<Story?>(null) }
 
     val isGenerating = multiEpisodeAiState is MultiEpisodeAiUiState.Loading ||
@@ -338,9 +355,10 @@ fun CreatorStudioOverlay(
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 listOf(
-                    0 to "Sáng tác & Xuất bản",
-                    1 to "Quản lý truyện (${allStories.size})"
-                ).forEach { (tabIdx, label) ->
+                    Triple(0, "Sáng tác", "studio_tab_create"),
+                    Triple(1, "Quản lý (${allStories.size})", "studio_tab_manage"),
+                    Triple(2, "Kho mẫu (12×10)", "studio_tab_presets")
+                ).forEach { (tabIdx, label, tag) ->
                     val selected = selectedStudioTab == tabIdx
                     Box(
                         contentAlignment = Alignment.Center,
@@ -354,12 +372,12 @@ fun CreatorStudioOverlay(
                                 RoundedCornerShape(12.dp)
                             )
                             .clickable { selectedStudioTab = tabIdx }
-                            .padding(vertical = 11.dp, horizontal = 8.dp)
-                            .testTag(if (tabIdx == 0) "studio_tab_create" else "studio_tab_manage")
+                            .padding(vertical = 11.dp, horizontal = 6.dp)
+                            .testTag(tag)
                     ) {
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             color = if (selected) ParchmentText else MistGray,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -374,6 +392,14 @@ fun CreatorStudioOverlay(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    // 0. GitHub Connection Settings Card
+                    item {
+                        GitHubConnectionSettingsCard(
+                            config = githubConfig,
+                            onUpdateConfig = onUpdateGitHubConfig
+                        )
+                    }
+
                     // 1. Gemini AI Assistant Card
                     item {
                         Column(
@@ -458,7 +484,7 @@ fun CreatorStudioOverlay(
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MistGray
                                 )
-                                listOf(2, 3, 4).forEach { count ->
+                                listOf(3, 5, 10).forEach { count ->
                                     val active = episodeCountChoice == count
                                     Box(
                                         modifier = Modifier
@@ -471,6 +497,7 @@ fun CreatorStudioOverlay(
                                             )
                                             .clickable { episodeCountChoice = count }
                                             .padding(horizontal = 12.dp, vertical = 6.dp)
+                                            .testTag("studio_ep_count_$count")
                                     ) {
                                         Text(
                                             text = "$count tập",
@@ -685,6 +712,7 @@ fun CreatorStudioOverlay(
                             episode = ep,
                             canDelete = draft.episodes.size > 1,
                             isPreviewing = activePreviewDraftId == ep.draftId,
+                            isLoadingPreview = loadingPreviewDraftId == ep.draftId,
                             onUpdate = { transform -> onUpdateDraftEpisode(ep.draftId, transform) },
                             onDelete = { onRemoveDraftEpisode(ep.draftId) },
                             onPickAudioFile = { onPickEpisodeAudio(ep.draftId) },
@@ -692,38 +720,134 @@ fun CreatorStudioOverlay(
                         )
                     }
 
-                    // Publish Button
+                    // 3-step Auto Publish Progress Status + 1-Click Button
                     item {
-                        Button(
-                            onClick = onPublishStory,
-                            enabled = !isPublishing && !isGenerating && draft.title.isNotBlank(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = CrimsonAccent,
-                                contentColor = ParchmentText
-                            ),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(54.dp)
-                                .testTag("studio_publish_story_button")
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            if (isPublishing) {
-                                CircularProgressIndicator(
-                                    color = ParchmentText,
-                                    strokeWidth = 2.dp,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Đang xuất bản lên Trang chủ...", style = MaterialTheme.typography.labelLarge)
-                            } else {
-                                Icon(Icons.Filled.Publish, contentDescription = null, modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Xuất bản lên Trang chủ", style = MaterialTheme.typography.titleSmall)
+                            when (githubPublishStatus) {
+                                is GitHubPublishStatus.Running -> {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(CandleAmber.copy(alpha = 0.14f))
+                                            .border(1.dp, CandleAmber.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                                            .padding(12.dp)
+                                            .testTag("studio_publish_progress_banner")
+                                    ) {
+                                        CircularProgressIndicator(
+                                            color = CandleAmberGlow,
+                                            strokeWidth = 2.dp,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Text(
+                                            text = githubPublishStatus.message,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = CandleAmberGlow
+                                        )
+                                    }
+                                }
+
+                                is GitHubPublishStatus.Success -> {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(EmeraldSpirit.copy(alpha = 0.14f))
+                                            .border(1.dp, EmeraldSpirit.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                                            .padding(12.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.CheckCircle,
+                                            contentDescription = null,
+                                            tint = EmeraldSpirit,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = githubPublishStatus.message,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = EmeraldSpirit
+                                        )
+                                    }
+                                }
+
+                                is GitHubPublishStatus.Error -> {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(CrimsonAccent.copy(alpha = 0.16f))
+                                            .border(1.dp, CrimsonAccent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                                            .padding(12.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.ErrorOutline,
+                                            contentDescription = null,
+                                            tint = CrimsonGlow,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = githubPublishStatus.message,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = CrimsonGlow
+                                        )
+                                    }
+                                }
+
+                                GitHubPublishStatus.Idle -> Unit
+                            }
+
+                            Button(
+                                onClick = onPublishStory,
+                                enabled = !isPublishing && !isGenerating && draft.title.isNotBlank(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = CrimsonAccent,
+                                    contentColor = ParchmentText
+                                ),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp)
+                                    .testTag("studio_publish_story_button")
+                            ) {
+                                if (isPublishing) {
+                                    CircularProgressIndicator(
+                                        color = ParchmentText,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    val label = (githubPublishStatus as? GitHubPublishStatus.Running)?.message
+                                        ?: "Đang tạo audio & đẩy lên GitHub..."
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                } else {
+                                    Icon(Icons.Filled.Publish, contentDescription = null, modifier = Modifier.size(20.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Tạo Audio & Xuất Bản Trực Tiếp Lên GitHub",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            } else {
+            } else if (selectedStudioTab == 1) {
                 // Manage Published Stories Tab
                 LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
@@ -815,6 +939,225 @@ fun CreatorStudioOverlay(
                         }
                     }
                 }
+            } else {
+                // Built-in 12 Stories x 10 Continuous Episodes Tab
+                val presetStories = remember(selectedPresetCategory) {
+                    val base = com.example.data.StoryCatalog.stories
+                    if (selectedPresetCategory == StoryCategory.ALL) base
+                    else base.filter { it.category == selectedPresetCategory }
+                }
+                val liveStoryIds = remember(allStories) { allStories.map { it.id }.toSet() }
+
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    item {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(CharcoalCard)
+                                .border(1.dp, CandleAmber.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                                .padding(14.dp)
+                        ) {
+                            Text(
+                                text = "Kho Truyện Tâm Linh Gốc (12 bộ • 120 tập)",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = CandleAmberGlow
+                            )
+                            Text(
+                                text = "Đầy đủ 4 chuyên mục, mỗi bộ gồm 10 tập nội dung liền mạch nhau. Bạn có thể nạp từng bộ vào Studio để tinh chỉnh hoặc xuất bản trực tiếp lên GitHub.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MistGray
+                            )
+                            if (githubPublishStatus is GitHubPublishStatus.Running) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(CandleAmber.copy(alpha = 0.14f))
+                                        .padding(10.dp)
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = CandleAmberGlow,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = githubPublishStatus.message,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = CandleAmberGlow
+                                    )
+                                }
+                            } else if (githubPublishStatus is GitHubPublishStatus.Success) {
+                                Text(
+                                    text = githubPublishStatus.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = EmeraldSpirit
+                                )
+                            } else if (githubPublishStatus is GitHubPublishStatus.Error) {
+                                Text(
+                                    text = githubPublishStatus.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = CrimsonGlow
+                                )
+                            }
+                            Button(
+                                onClick = onPublishAllBuiltInStories,
+                                enabled = !isPublishing,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = CrimsonAccent,
+                                    contentColor = ParchmentText
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("studio_publish_all_presets_button")
+                            ) {
+                                Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (isPublishing) "Đang xuất bản lên GitHub..." else "Xuất bản toàn bộ 12 bộ (120 tập) lên GitHub",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
+                    item {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                        ) {
+                            StoryCategory.entries.forEach { cat ->
+                                val selected = selectedPresetCategory == cat
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (selected) CrimsonAccent else CharcoalCard)
+                                        .border(
+                                            1.dp,
+                                            if (selected) CrimsonAccent else MysticBorder,
+                                            RoundedCornerShape(10.dp)
+                                        )
+                                        .clickable { selectedPresetCategory = cat }
+                                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = cat.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (selected) ParchmentText else MistGray
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    itemsIndexed(presetStories, key = { _, s -> "preset_${s.id}" }) { _, story ->
+                        val alreadyLive = story.id in liveStoryIds
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(CharcoalCard)
+                                .border(1.dp, MysticBorder, RoundedCornerShape(16.dp))
+                                .padding(14.dp)
+                                .testTag("studio_preset_story_${story.id}")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                StoryArtwork(
+                                    story = story,
+                                    showVignette = false,
+                                    modifier = Modifier
+                                        .size(62.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = story.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = ParchmentText,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${story.category.label} • ${story.episodes.size} tập • ${story.totalDurationText}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = CandleAmberGlow
+                                    )
+                                    if (alreadyLive) {
+                                        Text(
+                                            text = "Đã đồng bộ trên kho trang chủ",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = EmeraldSpirit
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = story.synopsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MistGray,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        onLoadBuiltInStory(story)
+                                        selectedStudioTab = 0
+                                    },
+                                    enabled = !isPublishing,
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ParchmentText),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("studio_load_preset_${story.id}")
+                                ) {
+                                    Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Nạp vào Studio", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                }
+                                Button(
+                                    onClick = { onPublishBuiltInStory(story) },
+                                    enabled = !isPublishing,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = CrimsonAccent,
+                                        contentColor = ParchmentText
+                                    ),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("studio_publish_preset_${story.id}")
+                                ) {
+                                    Icon(Icons.Filled.Publish, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Đẩy lên GitHub", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -854,11 +1197,152 @@ fun CreatorStudioOverlay(
 }
 
 @Composable
+private fun GitHubConnectionSettingsCard(
+    config: GitHubSyncConfig,
+    onUpdateConfig: (username: String, repoName: String, branch: String, pat: String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(!config.isPublishConfigured) }
+    var showPat by remember { mutableStateOf(false) }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(CharcoalCard)
+            .border(
+                1.dp,
+                if (config.isPublishConfigured) EmeraldSpirit.copy(alpha = 0.55f) else MysticBorder,
+                RoundedCornerShape(16.dp)
+            )
+            .padding(14.dp)
+            .testTag("studio_github_settings_card")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.CloudUpload,
+                    contentDescription = null,
+                    tint = if (config.isPublishConfigured) EmeraldSpirit else CandleAmberGlow,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Column {
+                    Text(
+                        text = "Cài đặt kết nối GitHub",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ParchmentText
+                    )
+                    Text(
+                        text = if (config.isPublishConfigured) {
+                            "Đã kết nối: ${config.cleanUsername}/${config.cleanRepoName} (${config.cleanBranch})"
+                        } else {
+                            "Tự động lưu trên thiết bị • Cần điền đủ để xuất bản"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (config.isPublishConfigured) EmeraldSpirit else AshMuted
+                    )
+                }
+            }
+            Icon(
+                imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = if (expanded) "Thu gọn" else "Mở rộng",
+                tint = MistGray
+            )
+        }
+
+        if (expanded) {
+            OutlinedTextField(
+                value = config.username,
+                onValueChange = { onUpdateConfig(it, config.repoName, config.branch, config.personalAccessToken) },
+                label = { Text("GitHub Username") },
+                placeholder = { Text(com.example.config.AppConfig.DEFAULT_GITHUB_USERNAME, color = AshMuted) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = studioFieldColors(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("github_username_input")
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = config.repoName,
+                    onValueChange = { onUpdateConfig(config.username, it, config.branch, config.personalAccessToken) },
+                    label = { Text("Repository Name") },
+                    placeholder = { Text(com.example.config.AppConfig.DEFAULT_GITHUB_REPO, color = AshMuted) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = studioFieldColors(),
+                    modifier = Modifier
+                        .weight(1.5f)
+                        .testTag("github_repo_input")
+                )
+                OutlinedTextField(
+                    value = config.branch,
+                    onValueChange = { onUpdateConfig(config.username, config.repoName, it, config.personalAccessToken) },
+                    label = { Text("Branch") },
+                    placeholder = { Text(com.example.config.AppConfig.DEFAULT_GITHUB_BRANCH, color = AshMuted) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = studioFieldColors(),
+                    modifier = Modifier
+                        .weight(0.9f)
+                        .testTag("github_branch_input")
+                )
+            }
+
+            OutlinedTextField(
+                value = config.personalAccessToken,
+                onValueChange = { onUpdateConfig(config.username, config.repoName, config.branch, it) },
+                label = { Text("GitHub Token (PAT)") },
+                placeholder = { Text("Nhập token cá nhân (để trống mặc định)", color = AshMuted) },
+                singleLine = true,
+                visualTransformation = if (showPat) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showPat = !showPat }) {
+                        Icon(
+                            imageVector = if (showPat) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            contentDescription = if (showPat) "Ẩn PAT" else "Hiện PAT",
+                            tint = MistGray
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = studioFieldColors(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("github_pat_input")
+            )
+
+            Text(
+                text = "Đã gắn sẵn kho mặc định hctien207-arch/Linh-Hon-Truyen. Token PAT để trống và chỉ lưu cục bộ trên máy Admin.",
+                style = MaterialTheme.typography.labelSmall,
+                color = AshMuted
+            )
+        }
+    }
+}
+
+@Composable
 private fun DraftEpisodeAudioCard(
     index: Int,
     episode: CreatorDraftEpisode,
     canDelete: Boolean,
     isPreviewing: Boolean,
+    isLoadingPreview: Boolean,
     onUpdate: ((CreatorDraftEpisode) -> CreatorDraftEpisode) -> Unit,
     onDelete: () -> Unit,
     onPickAudioFile: () -> Unit,
@@ -920,7 +1404,7 @@ private fun DraftEpisodeAudioCard(
         )
 
         Text(
-            text = "Nguồn âm thanh tập ${index + 1}:",
+            text = "Chọn giọng Gemini TTS hoặc tệp thu âm tập ${index + 1}:",
             style = MaterialTheme.typography.labelMedium,
             color = MistGray
         )
@@ -931,12 +1415,9 @@ private fun DraftEpisodeAudioCard(
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
         ) {
-            listOf(
-                TtsEngineType.DEVICE_UNLIMITED to "AI Tiếng Việt (Không giới hạn)",
-                TtsEngineType.GEMINI_CHARON to "Gemini Charon TTS",
-                TtsEngineType.LOCAL_FILE to "Tải file .mp3/.wav"
-            ).forEach { (engine, label) ->
+            (TtsEngineType.geminiVoices + TtsEngineType.LOCAL_FILE).forEach { engine ->
                 val active = episode.narrationEngine == engine
+                val chipLabel = engine.geminiVoice?.displayName ?: "Tải file .mp3/.wav"
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
@@ -953,10 +1434,11 @@ private fun DraftEpisodeAudioCard(
                                 onUpdate { it.copy(narrationEngine = engine) }
                             }
                         }
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .testTag("studio_voice_chip_${engine.name.lowercase()}_${episode.draftId}")
                 ) {
                     Text(
-                        text = label,
+                        text = chipLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = if (active) CandleAmberGlow else ParchmentText
                     )
@@ -1003,6 +1485,7 @@ private fun DraftEpisodeAudioCard(
                 }
             }
         } else {
+            val activeVoice = episode.narrationEngine.geminiVoice ?: com.example.model.GeminiVoice.CHARON
             // Speed & Depth (Pitch) sliders + Listen Preview
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1016,7 +1499,7 @@ private fun DraftEpisodeAudioCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Tốc độ kể", style = MaterialTheme.typography.labelMedium, color = MistGray)
+                    Text("Tốc độ phát", style = MaterialTheme.typography.labelMedium, color = MistGray)
                     Text(
                         text = "${"%.2f".format(episode.voiceSpeed)}x",
                         style = MaterialTheme.typography.labelMedium,
@@ -1040,7 +1523,7 @@ private fun DraftEpisodeAudioCard(
                 ) {
                     Text("Độ trầm giọng (Pitch)", style = MaterialTheme.typography.labelMedium, color = MistGray)
                     Text(
-                        text = "${"%.2f".format(episode.voicePitch)} ${if (episode.voicePitch <= 0.85f) "• Trầm khuya" else "• Trung tính"}",
+                        text = "${"%.2f".format(episode.voicePitch)} ${if (episode.voicePitch <= 0.85f) "• Trầm khuya" else "• Chuẩn"}",
                         style = MaterialTheme.typography.labelMedium,
                         color = CandleAmberGlow
                     )
@@ -1061,16 +1544,19 @@ private fun DraftEpisodeAudioCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = if (episode.narrationEngine == TtsEngineType.DEVICE_UNLIMITED) {
-                            "Giọng tiếng Việt không giới hạn (tùy chỉnh tốc độ & độ trầm)"
-                        } else {
-                            "Gemini Cloud (10 lượt/ngày miễn phí)"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (episode.narrationEngine == TtsEngineType.DEVICE_UNLIMITED) EmeraldSpirit else AshMuted,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Gemini • ${activeVoice.displayName}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = CandleAmberGlow
+                        )
+                        Text(
+                            text = activeVoice.toneDescription,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MistGray
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     OutlinedButton(
                         onClick = onTogglePreview,
                         shape = RoundedCornerShape(10.dp),
@@ -1079,16 +1565,26 @@ private fun DraftEpisodeAudioCard(
                         ),
                         modifier = Modifier.testTag("studio_ep_preview_${episode.draftId}")
                     ) {
-                        Icon(
-                            imageVector = if (isPreviewing) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (isPreviewing) "Dừng thử" else "Nghe thử giọng",
-                            style = MaterialTheme.typography.labelMedium
-                        )
+                        if (isLoadingPreview) {
+                            CircularProgressIndicator(
+                                color = CandleAmberGlow,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Đang tạo...", style = MaterialTheme.typography.labelMedium)
+                        } else {
+                            Icon(
+                                imageVector = if (isPreviewing) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (isPreviewing) "Dừng thử" else "Nghe thử giọng",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
                     }
                 }
             }

@@ -2,8 +2,11 @@ package com.example.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.config.AppConfig
 import com.example.model.EpisodeProgress
+import com.example.model.GitHubSyncConfig
 import com.example.model.ListeningHistoryEntry
+import com.example.model.Story
 import com.example.model.StoryComment
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,6 +15,38 @@ class StoryPreferencesStore(context: Context) {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences("dem_linh_storage_v1", Context.MODE_PRIVATE)
+
+    fun loadGitHubConfig(): GitHubSyncConfig {
+        return GitHubSyncConfig(
+            username = prefs.getString(KEY_GH_USERNAME, null)?.takeIf { it.isNotBlank() }
+                ?: AppConfig.DEFAULT_GITHUB_USERNAME,
+            repoName = prefs.getString(KEY_GH_REPO, null)?.takeIf { it.isNotBlank() }
+                ?: AppConfig.DEFAULT_GITHUB_REPO,
+            branch = prefs.getString(KEY_GH_BRANCH, null)?.takeIf { it.isNotBlank() }
+                ?: AppConfig.DEFAULT_GITHUB_BRANCH,
+            personalAccessToken = prefs.getString(KEY_GH_PAT, "") ?: ""
+        )
+    }
+
+    fun saveGitHubConfig(config: GitHubSyncConfig) {
+        prefs.edit()
+            .putString(KEY_GH_USERNAME, config.cleanUsername)
+            .putString(KEY_GH_REPO, config.cleanRepoName)
+            .putString(KEY_GH_BRANCH, config.cleanBranch)
+            .putString(KEY_GH_PAT, config.cleanPat)
+            .apply()
+    }
+
+    fun loadCachedGitHubStories(): List<Story> {
+        val raw = prefs.getString(KEY_GH_STORIES_CACHE, null) ?: return emptyList()
+        return runCatching { GitHubCatalogSyncService.parseStoriesJson(raw) }.getOrDefault(emptyList())
+    }
+
+    fun saveCachedGitHubStories(stories: List<Story>) {
+        val serialized = runCatching { GitHubCatalogSyncService.serializeStoriesToJson(stories) }.getOrNull()
+            ?: return
+        prefs.edit().putString(KEY_GH_STORIES_CACHE, serialized).apply()
+    }
 
     fun loadSavedStoryIds(): Set<String> {
         val raw = prefs.getString(KEY_SAVED_STORIES, null) ?: return emptySet()
@@ -158,5 +193,10 @@ class StoryPreferencesStore(context: Context) {
         private const val KEY_EPISODE_PROGRESS = "episode_progress"
         private const val KEY_HISTORY = "listening_history"
         private const val KEY_COMMENTS = "user_comments"
+        private const val KEY_GH_USERNAME = "github_sync_username"
+        private const val KEY_GH_REPO = "github_sync_repo"
+        private const val KEY_GH_BRANCH = "github_sync_branch"
+        private const val KEY_GH_PAT = "github_sync_pat"
+        private const val KEY_GH_STORIES_CACHE = "github_stories_cache_v1"
     }
 }

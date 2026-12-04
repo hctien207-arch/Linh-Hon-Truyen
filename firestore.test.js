@@ -276,10 +276,11 @@ test("Creator Studio: publish story with narrationEngine/voiceSpeed/voicePitch a
       number: 1,
       title: "Tập 1: Đèn hành lang tầng bốn",
       durationSeconds: 180,
-      narrationEngine: "DEVICE_UNLIMITED",
-      voiceSpeed: 0.9,
-      voicePitch: 0.78,
-      audioSourceLabel: "Giọng AI Không Giới Hạn (Thiết bị)",
+      narrationEngine: "GEMINI_KORE",
+      voiceSpeed: 1.0,
+      voicePitch: 1.0,
+      audioSourceLabel: "Giọng Kore • Gemini TTS",
+      audioUrl: "https://raw.githubusercontent.com/user/repo/main/audio/truyen-ma-dan-gian/story_ktx_cu-ep_ktx_1.wav",
     })
   );
   batch.set(
@@ -304,10 +305,10 @@ test("Creator Studio: publish story with narrationEngine/voiceSpeed/voicePitch a
     })
   );
 
-  // Reject invalid narrationEngine value
+  // Reject invalid narrationEngine value (including removed DEVICE_UNLIMITED)
   await assertFails(
     ep1Ref.update({
-      narrationEngine: "UNKNOWN_VOICE",
+      narrationEngine: "DEVICE_UNLIMITED",
       updatedAt: new Date(Date.now() - 400),
     })
   );
@@ -323,4 +324,33 @@ test("Creator Studio: publish story with narrationEngine/voiceSpeed/voicePitch a
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   await assertFails(bobDb.doc(`users/${ALICE_UID}/stories/story_ktx_cu`).delete());
 });
+
+test("Public GitHub catalog config allows signed-in users without PAT and blocks PAT writes", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const now = new Date(Date.now() - 2000);
+
+  const cfgRef = aliceDb.doc("app_config/github_catalog");
+  await assertSucceeds(
+    cfgRef.set({
+      username: "demlinh-creator",
+      repoName: "kho-truyen-audio",
+      branch: "main",
+      updatedAt: now,
+    })
+  );
+  await assertSucceeds(bobDb.doc("app_config/github_catalog").get());
+
+  // Reject if anyone tries to attach PAT to Firestore
+  await assertFails(
+    cfgRef.set({
+      username: "demlinh-creator",
+      repoName: "kho-truyen-audio",
+      branch: "main",
+      pat: "ghp_secret123",
+      updatedAt: now,
+    })
+  );
+});
+
 

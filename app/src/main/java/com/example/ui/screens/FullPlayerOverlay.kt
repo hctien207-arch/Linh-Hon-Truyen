@@ -69,7 +69,6 @@ import com.example.audio.PlayerPlaybackState
 import com.example.audio.TtsProsodyParser
 import com.example.model.NarrationSource
 import com.example.model.SleepTimerOption
-import com.example.model.TtsEngineType
 import com.example.model.formatDuration
 import com.example.ui.PlayerSheetTab
 import com.example.ui.components.AudioWaveformVisualizer
@@ -108,7 +107,6 @@ fun FullPlayerOverlay(
     onOpenSleepTimer: () -> Unit,
     onUploadLocalAudioClick: () -> Unit,
     onSwitchBackToCharon: () -> Unit,
-    onSwitchToUnlimitedVoice: () -> Unit,
     onRetrySynthesis: () -> Unit
 ) {
     BackHandler(onBack = onCollapse)
@@ -239,7 +237,6 @@ fun FullPlayerOverlay(
                     onOpenSleepTimer = onOpenSleepTimer,
                     onUploadLocalAudioClick = onUploadLocalAudioClick,
                     onSwitchBackToCharon = onSwitchBackToCharon,
-                    onSwitchToUnlimitedVoice = onSwitchToUnlimitedVoice,
                     onRetrySynthesis = onRetrySynthesis
                 )
             } else {
@@ -272,7 +269,6 @@ private fun PlayerControlsContent(
     onOpenSleepTimer: () -> Unit,
     onUploadLocalAudioClick: () -> Unit,
     onSwitchBackToCharon: () -> Unit,
-    onSwitchToUnlimitedVoice: () -> Unit,
     onRetrySynthesis: () -> Unit
 ) {
     val story = playback.currentStory ?: return
@@ -371,32 +367,6 @@ private fun PlayerControlsContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (playback.activeTtsEngine == TtsEngineType.GEMINI_CHARON) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(CandleAmber)
-                                .clickable(onClick = onSwitchToUnlimitedVoice)
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
-                                .testTag("player_switch_unlimited_tts_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.RecordVoiceOver,
-                                contentDescription = "Chuyển giọng AI không giới hạn",
-                                tint = ObsidianBg,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "AI Tiếng Việt (Miễn phí)",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ObsidianBg,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier

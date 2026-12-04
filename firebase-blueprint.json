@@ -55,11 +55,12 @@
         "audioSourceLabel": { "type": "string", "description": "Optional active audio source description (e.g. Charon or local file name)" },
         "narrationEngine": {
           "type": "string",
-          "enum": ["GEMINI_CHARON", "DEVICE_UNLIMITED", "LOCAL_FILE"],
+          "enum": ["GEMINI_CHARON", "GEMINI_KORE", "GEMINI_FENRIR", "GEMINI_AOEDE", "LOCAL_FILE"],
           "description": "Optional narration synthesis or playback engine"
         },
         "voiceSpeed": { "type": "number", "description": "Optional AI speech speed multiplier (0.5..2.0)" },
         "voicePitch": { "type": "number", "description": "Optional AI voice pitch/depth multiplier (0.4..1.6)" },
+        "audioUrl": { "type": "string", "description": "Optional GitHub Raw HTTPS URL to synthesized/uploaded audio" },
         "createdAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" }
       },
@@ -125,6 +126,18 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["storyId", "author", "content", "createdAtText", "createdAt", "updatedAt"]
+    },
+    "GitHubCatalogConfigDoc": {
+      "title": "GitHubCatalogConfigDoc",
+      "description": "Public GitHub repository coordinates (strictly no PAT) used by listener APKs to pull stories.json.",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string" },
+        "repoName": { "type": "string" },
+        "branch": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["username", "repoName", "branch", "updatedAt"]
     }
   },
   "firestore": {
@@ -151,6 +164,10 @@
     "/users/{userId}/comments/{commentId}": {
       "schema": { "$ref": "#/entities/StoryCommentDoc" },
       "description": "Spiritual experience comments shared by the user."
+    },
+    "/app_config/github_catalog": {
+      "schema": { "$ref": "#/entities/GitHubCatalogConfigDoc" },
+      "description": "Public GitHub catalog repository configuration shared across listener devices."
     }
   }
 }

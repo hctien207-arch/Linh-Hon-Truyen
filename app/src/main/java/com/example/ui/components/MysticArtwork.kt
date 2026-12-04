@@ -218,6 +218,230 @@ fun ProceduralMysticArt(
                 }
             }
 
+            ArtworkStyle.FERRY_LANTERN -> {
+                // Dark misty river crossing with crimson silk lantern glow
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color(0xFF0A0D16), Color(0xFF1A0D12), Color(0xFF09090B))
+                    )
+                )
+                // Gnarled rice tree (cây gạo) silhouette
+                drawLine(
+                    color = Color(0xFF141115),
+                    start = Offset(w * 0.18f, h),
+                    end = Offset(w * 0.26f, h * 0.22f),
+                    strokeWidth = 10f,
+                    cap = StrokeCap.Round
+                )
+                drawLine(
+                    color = Color(0xFF141115),
+                    start = Offset(w * 0.24f, h * 0.42f),
+                    end = Offset(w * 0.56f, h * 0.28f),
+                    strokeWidth = 5f,
+                    cap = StrokeCap.Round
+                )
+                // Drifting crimson silk lantern reflected on water
+                val lanternPos = Offset(w * 0.62f, h * 0.52f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(CrimsonGlow.copy(alpha = 0.65f), Color.Transparent),
+                        center = lanternPos,
+                        radius = w * 0.30f
+                    ),
+                    radius = w * 0.30f,
+                    center = lanternPos
+                )
+                drawRoundRect(
+                    color = CrimsonAccent,
+                    topLeft = Offset(lanternPos.x - 10f, lanternPos.y - 16f),
+                    size = Size(20f, 28f),
+                    cornerRadius = CornerRadius(6f, 6f)
+                )
+                // River ripples
+                for (i in 0 until 4) {
+                    val ry = h * (0.72f + i * 0.06f)
+                    drawLine(
+                        color = CandleAmber.copy(alpha = 0.22f - i * 0.04f),
+                        start = Offset(w * (0.35f - i * 0.05f), ry),
+                        end = Offset(w * (0.85f - i * 0.04f), ry),
+                        strokeWidth = 2f
+                    )
+                }
+            }
+
+            ArtworkStyle.MIDNIGHT_TRAIN -> {
+                // Midnight subway/tram tunnel with glowing emerald/amber headlights
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color(0xFF070B12), Color(0xFF101824), Color(0xFF08090C))
+                    )
+                )
+                val cx = w * 0.5f
+                val cy = h * 0.46f
+                // Tunnel arch rings
+                listOf(0.42f, 0.30f, 0.18f).forEachIndexed { idx, scale ->
+                    drawCircle(
+                        color = Color(0xFF283446).copy(alpha = 0.6f - idx * 0.15f),
+                        radius = minOf(w, h) * scale,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 2.5f)
+                    )
+                }
+                // Perspective rails
+                drawLine(Color(0xFF475569), Offset(w * 0.12f, h), Offset(cx - 14f, cy + 16f), 3f)
+                drawLine(Color(0xFF475569), Offset(w * 0.88f, h), Offset(cx + 14f, cy + 16f), 3f)
+                // Train twin headlights
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(CandleAmberGlow.copy(alpha = 0.72f), Color.Transparent),
+                        center = Offset(cx - 18f, cy),
+                        radius = 34f
+                    ),
+                    radius = 34f,
+                    center = Offset(cx - 18f, cy)
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(CandleAmberGlow.copy(alpha = 0.72f), Color.Transparent),
+                        center = Offset(cx + 18f, cy),
+                        radius = 34f
+                    ),
+                    radius = 34f,
+                    center = Offset(cx + 18f, cy)
+                )
+                drawCircle(Color(0xFFFEF3C7), radius = 5f, center = Offset(cx - 18f, cy))
+                drawCircle(Color(0xFFFEF3C7), radius = 5f, center = Offset(cx + 18f, cy))
+            }
+
+            ArtworkStyle.ELEVATOR_B2 -> {
+                // Dark brushed-steel elevator doors with glowing crimson B2 floor indicator
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color(0xFF12141A), Color(0xFF1C1318), Color(0xFF09090B)),
+                        start = Offset.Zero,
+                        end = Offset(w, h)
+                    )
+                )
+                val frameLeft = w * 0.22f
+                val frameTop = h * 0.26f
+                val frameW = w * 0.56f
+                val frameH = h * 0.66f
+                drawRoundRect(
+                    color = Color(0xFF232732),
+                    topLeft = Offset(frameLeft, frameTop),
+                    size = Size(frameW, frameH),
+                    cornerRadius = CornerRadius(6f, 6f),
+                    style = Stroke(width = 3f)
+                )
+                // Split door gap glowing with faint crimson mist
+                drawLine(
+                    color = CrimsonGlow.copy(alpha = 0.75f),
+                    start = Offset(w * 0.5f, frameTop + 6f),
+                    end = Offset(w * 0.5f, frameTop + frameH - 6f),
+                    strokeWidth = 2.5f
+                )
+                // B2 floor indicator halo above door
+                val indCenter = Offset(w * 0.5f, h * 0.14f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(CrimsonAccent.copy(alpha = 0.75f), Color.Transparent),
+                        center = indCenter,
+                        radius = 32f
+                    ),
+                    radius = 32f,
+                    center = indCenter
+                )
+                drawRoundRect(
+                    color = CrimsonDeep,
+                    topLeft = Offset(indCenter.x - 18f, indCenter.y - 10f),
+                    size = Size(36f, 20f),
+                    cornerRadius = CornerRadius(4f, 4f)
+                )
+            }
+
+            ArtworkStyle.RAINY_TEAHOUSE -> {
+                // Warm amber teahouse lantern in misty midnight rain
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color(0xFF0C1219), Color(0xFF161A20), Color(0xFF09090B))
+                    )
+                )
+                // Warm glowing paper window
+                val winCenter = Offset(w * 0.5f, h * 0.45f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(CandleAmberGlow.copy(alpha = 0.55f), Color.Transparent),
+                        center = winCenter,
+                        radius = w * 0.42f
+                    ),
+                    radius = w * 0.42f,
+                    center = winCenter
+                )
+                drawRoundRect(
+                    color = Color(0xFF2E1E12),
+                    topLeft = Offset(w * 0.34f, h * 0.28f),
+                    size = Size(w * 0.32f, h * 0.34f),
+                    cornerRadius = CornerRadius(8f, 8f)
+                )
+                drawRoundRect(
+                    color = CandleAmber.copy(alpha = 0.75f),
+                    topLeft = Offset(w * 0.34f, h * 0.28f),
+                    size = Size(w * 0.32f, h * 0.34f),
+                    cornerRadius = CornerRadius(8f, 8f),
+                    style = Stroke(width = 2.5f)
+                )
+                // Diagonal soft rain streaks
+                for (i in 0 until 7) {
+                    val rx = w * (0.12f + i * 0.13f)
+                    drawLine(
+                        color = Color(0xFF94A3B8).copy(alpha = 0.22f),
+                        start = Offset(rx, h * 0.10f),
+                        end = Offset(rx - 14f, h * 0.85f),
+                        strokeWidth = 1.5f
+                    )
+                }
+            }
+
+            ArtworkStyle.HOURGLASS_WINTER -> {
+                // Highland winter indigo sky with golden hourglass silhouette
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFF1B192B), Color(0xFF0D0F18), Color(0xFF09090B)),
+                        center = Offset(w * 0.5f, h * 0.45f),
+                        radius = w * 0.8f
+                    )
+                )
+                val cx = w * 0.5f
+                val topY = h * 0.22f
+                val midY = h * 0.48f
+                val botY = h * 0.74f
+                val halfW = w * 0.16f
+                val glassPath = Path().apply {
+                    moveTo(cx - halfW, topY)
+                    lineTo(cx + halfW, topY)
+                    lineTo(cx, midY)
+                    lineTo(cx + halfW, botY)
+                    lineTo(cx - halfW, botY)
+                    lineTo(cx, midY)
+                    close()
+                }
+                drawPath(
+                    path = glassPath,
+                    color = CandleAmberGlow.copy(alpha = 0.68f),
+                    style = Stroke(width = 3f)
+                )
+                // Golden sand glow at bottom
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(CandleAmber.copy(alpha = 0.55f), Color.Transparent),
+                        center = Offset(cx, botY - 12f),
+                        radius = w * 0.25f
+                    ),
+                    radius = w * 0.25f,
+                    center = Offset(cx, botY - 12f)
+                )
+            }
+
             else -> {
                 // Hospital corridor / haunted midnight dial
                 drawRect(

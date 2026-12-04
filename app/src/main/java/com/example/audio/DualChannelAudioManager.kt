@@ -7,8 +7,10 @@ import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
 import com.example.ai.GeminiCharonTtsService
+import com.example.data.GitHubCatalogSyncService
 import com.example.data.UploadedAudioStore
 import com.example.model.Episode
+import com.example.model.GeminiVoice
 import com.example.model.NarrationSource
 import com.example.model.SleepTimerOption
 import com.example.model.Story
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -37,7 +40,7 @@ data class PlayerPlaybackState(
     val durationSeconds: Int = 0,
     val activeParagraphIndex: Int = 0,
     val activeVoiceCue: String = "Giọng Charon",
-    val voiceProfileLabel: String = "Giọng Charon • Gemini TTS",
+    val voiceProfileLabel: String = "Gemini • Charon",
     val activeTtsEngine: TtsEngineType = TtsEngineType.GEMINI_CHARON,
     val playbackSpeed: Float = 1.0f,
     val narrationSource: NarrationSource = NarrationSource.TTS_AI,
@@ -60,50 +63,94 @@ class DualChannelAudioManager(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val charonTts = GeminiCharonTtsService(context.applicationContext)
-    private val deviceTtsEngine = DeviceTtsEngine(context.applicationContext)
+    private val githubSync = GitHubCatalogSyncService(context.applicationContext)
     private val uploadedAudioStore = UploadedAudioStore(context.applicationContext)
 
     private val _state = MutableStateFlow(PlayerPlaybackState())
     val state: StateFlow<PlayerPlaybackState> = _state.asStateFlow()
 
     private var mediaPlayer: MediaPlayer? = null
+    private var previewPlayer: MediaPlayer? = null
     private var localAudioUri: Uri? = null
 
     private var synthesisJob: Job? = null
+    private var previewJob: Job? = null
     private var tickerJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var playbackToken: Long = 0L
 
     private var episodeVoiceSpeedMultiplier: Float = 1.0f
     private var episodeVoicePitchMultiplier: Float = 1.0f
-    private var episodePitchSpeedBakedIn: Boolean = true
 
     fun playEpisode(story: Story, episode: Episode, startPositionSec: Int = 0) {
         cancelPlaybackJobs()
         releaseMediaPlayer()
-        deviceTtsEngine.stopPreview()
+        stopVoicePreview()
 
         val clampedStart = startPositionSec.coerceIn(0, (episode.durationSeconds - 3).coerceAtLeast(0))
         val initialPara = estimateParagraphForSeconds(episode, clampedStart, episode.durationSeconds)
 
-        // Check if this episode has a persisted local uploaded file (.mp3 / .wav) first
+        // Priority 1: Uploaded local file saved on device
         val savedLocalFile = uploadedAudioStore.getUploadedFile(episode.id)
         if (savedLocalFile != null) {
             playPersistedLocalFile(story, episode, savedLocalFile, clampedStart)
             return
         }
 
+        val voice = episode.selectedVoice
         val effectiveEngine = if (episode.narrationEngine == TtsEngineType.LOCAL_FILE) {
-            TtsEngineType.DEVICE_UNLIMITED
+            TtsEngineType.GEMINI_CHARON
         } else {
             episode.narrationEngine
         }
 
-        val voiceLabel = if (effectiveEngine == TtsEngineType.DEVICE_UNLIMITED) {
-            TtsEngineType.DEVICE_UNLIMITED.label
-        } else {
-            "Giọng Charon • Gemini TTS"
+        // Priority 2: Remote GitHub Raw audio URL (stream/cache directly, NEVER auto-call Gemini TTS)
+        val remoteAudioUrl = episode.audioUrl?.trim()?.takeIf { it.isNotEmpty() }
+        if (remoteAudioUrl != null) {
+            playRemoteGitHubAudio(
+                story = story,
+                episode = episode,
+                audioUrl = remoteAudioUrl,
+                startPositionSec = clampedStart,
+                voice = voice,
+                effectiveEngine = effectiveEngine
+            )
+            return
         }
+
+        // Priority 3: No audioUrl available — inform listener cleanly without calling Gemini TTS
+        _state.value = _state.value.copy(
+            currentStory = story,
+            currentEpisode = episode,
+            isPlaying = false,
+            isSynthesizingAudio = false,
+            audioError = "Tập truyện này chưa có đường dẫn âm thanh (audioUrl). Vui lòng tải lại kho truyện hoặc thử lại sau.",
+            positionSeconds = clampedStart,
+            durationSeconds = episode.durationSeconds,
+            activeParagraphIndex = initialPara,
+            activeVoiceCue = "Chưa có tệp âm thanh",
+            voiceProfileLabel = episode.audioSourceLabel ?: "GitHub Audio",
+            activeTtsEngine = effectiveEngine,
+            narrationSource = NarrationSource.TTS_AI,
+            localFileName = null,
+            statusNotice = null
+        )
+    }
+
+    private fun playRemoteGitHubAudio(
+        story: Story,
+        episode: Episode,
+        audioUrl: String,
+        startPositionSec: Int,
+        voice: GeminiVoice,
+        effectiveEngine: TtsEngineType,
+        forceRefresh: Boolean = false
+    ) {
+        playbackToken += 1L
+        val activeToken = playbackToken
+        val initialPara = estimateParagraphForSeconds(episode, startPositionSec, episode.durationSeconds)
+        val sourceLabel = episode.audioSourceLabel?.takeIf { it.isNotBlank() }
+            ?: "GitHub • ${voice.displayName}"
 
         _state.value = _state.value.copy(
             currentStory = story,
@@ -111,23 +158,88 @@ class DualChannelAudioManager(
             isPlaying = false,
             isSynthesizingAudio = true,
             audioError = null,
-            positionSeconds = clampedStart,
+            positionSeconds = startPositionSec,
             durationSeconds = episode.durationSeconds,
             activeParagraphIndex = initialPara,
-            activeVoiceCue = if (effectiveEngine == TtsEngineType.DEVICE_UNLIMITED) {
-                "Đang tạo giọng AI Tiếng Việt..."
-            } else {
-                "Đang tạo giọng Charon..."
-            },
-            voiceProfileLabel = voiceLabel,
+            activeVoiceCue = "Đang tải audio từ GitHub...",
+            voiceProfileLabel = sourceLabel,
             activeTtsEngine = effectiveEngine,
             narrationSource = NarrationSource.TTS_AI,
             localFileName = null,
             statusNotice = null
         )
 
-        synthesizeAndPlayEpisode(story, episode, clampedStart, effectiveEngine)
-        onProgressUpdate(episode.id, story.id, clampedStart, episode.durationSeconds, false)
+        synthesisJob = scope.launch {
+            val downloadResult = githubSync.downloadAudioToCache(audioUrl, forceRefresh = forceRefresh)
+            if (!isActive || activeToken != playbackToken) return@launch
+
+            downloadResult.onSuccess { cachedFile ->
+                val player = runCatching {
+                    MediaPlayer().apply {
+                        setDataSource(cachedFile.absolutePath)
+                        prepare()
+                        setOnCompletionListener {
+                            scope.launch {
+                                if (activeToken == playbackToken) {
+                                    handleEpisodeCompleted()
+                                }
+                            }
+                        }
+                    }
+                }.getOrNull()
+
+                if (player == null) {
+                    runCatching { cachedFile.delete() }
+                    _state.value = _state.value.copy(
+                        isSynthesizingAudio = false,
+                        isPlaying = false,
+                        activeVoiceCue = "Lỗi phát tệp âm thanh",
+                        audioError = "Không thể phát tệp âm thanh từ audioUrl. Vui lòng kiểm tra kết nối mạng và thử lại."
+                    )
+                    return@onSuccess
+                }
+
+                mediaPlayer = player
+                episodeVoiceSpeedMultiplier = if (episode.isGeminiEngine) {
+                    episode.voiceSpeed.coerceIn(0.6f, 1.5f)
+                } else 1.0f
+                episodeVoicePitchMultiplier = if (episode.isGeminiEngine) {
+                    episode.voicePitch.coerceIn(0.5f, 1.3f)
+                } else 1.0f
+
+                val actualDurSec = (player.duration / 1000).coerceAtLeast(1)
+                val targetStart = startPositionSec.coerceIn(0, (actualDurSec - 2).coerceAtLeast(0))
+                if (targetStart > 0) {
+                    runCatching { player.seekTo(targetStart * 1000) }
+                }
+                applyMediaPlayerSpeed(_state.value.playbackSpeed)
+                player.start()
+
+                val pIdx = estimateParagraphForSeconds(episode, targetStart, actualDurSec)
+                val moodCue = episode.paragraphs.getOrNull(pIdx)?.let(::detectPrimaryMoodLabel) ?: "Trầm ấm"
+                val prefix = if (episode.isGeminiEngine) voice.displayName else "GitHub Audio"
+
+                _state.value = _state.value.copy(
+                    isSynthesizingAudio = false,
+                    isPlaying = true,
+                    audioError = null,
+                    durationSeconds = actualDurSec,
+                    positionSeconds = targetStart,
+                    activeParagraphIndex = pIdx,
+                    activeVoiceCue = "$prefix • $moodCue",
+                    voiceProfileLabel = sourceLabel
+                )
+                startTicker()
+                onProgressUpdate(episode.id, story.id, targetStart, actualDurSec, false)
+            }.onFailure { err ->
+                _state.value = _state.value.copy(
+                    isSynthesizingAudio = false,
+                    isPlaying = false,
+                    activeVoiceCue = "Lỗi tải audio GitHub",
+                    audioError = err.message ?: "Không thể tải tệp âm thanh từ GitHub."
+                )
+            }
+        }
     }
 
     private fun playPersistedLocalFile(
@@ -154,15 +266,31 @@ class DualChannelAudioManager(
         }.getOrNull()
 
         if (player == null) {
-            // Fall back to unlimited TTS if stored file is corrupt/missing
-            synthesizeAndPlayEpisode(story, episode, startPositionSec, TtsEngineType.DEVICE_UNLIMITED)
+            val remoteUrl = episode.audioUrl?.trim()?.takeIf { it.isNotEmpty() }
+            if (remoteUrl != null) {
+                playRemoteGitHubAudio(
+                    story = story,
+                    episode = episode,
+                    audioUrl = remoteUrl,
+                    startPositionSec = startPositionSec,
+                    voice = episode.selectedVoice,
+                    effectiveEngine = episode.narrationEngine
+                )
+            } else {
+                _state.value = _state.value.copy(
+                    currentStory = story,
+                    currentEpisode = episode,
+                    isPlaying = false,
+                    isSynthesizingAudio = false,
+                    audioError = "Không thể phát tệp âm thanh đã lưu trên thiết bị."
+                )
+            }
             return
         }
 
         mediaPlayer = player
         episodeVoiceSpeedMultiplier = 1.0f
         episodeVoicePitchMultiplier = 1.0f
-        episodePitchSpeedBakedIn = true
         val durSec = (player.duration / 1000).coerceAtLeast(1)
         val targetStart = startPositionSec.coerceIn(0, (durSec - 2).coerceAtLeast(0))
         if (targetStart > 0) {
@@ -198,129 +326,62 @@ class DualChannelAudioManager(
         val cur = _state.value
         val story = cur.currentStory ?: return
         val episode = cur.currentEpisode ?: return
-        if (cur.narrationSource == NarrationSource.TTS_AI) {
-            synthesizeAndPlayEpisode(story, episode, cur.positionSeconds, cur.activeTtsEngine)
-        }
-    }
-
-    fun switchToUnlimitedDeviceVoice() {
-        val cur = _state.value
-        val story = cur.currentStory ?: return
-        val episode = cur.currentEpisode ?: return
-        synthesizeAndPlayEpisode(story, episode, cur.positionSeconds, TtsEngineType.DEVICE_UNLIMITED)
-    }
-
-    private fun synthesizeAndPlayEpisode(
-        story: Story,
-        episode: Episode,
-        startPositionSec: Int,
-        engineType: TtsEngineType
-    ) {
-        playbackToken += 1L
-        val activeToken = playbackToken
-        synthesisJob?.cancel()
-        releaseMediaPlayer()
-        tickerJob?.cancel()
-
-        val isDeviceEngine = engineType == TtsEngineType.DEVICE_UNLIMITED
-        val sourceProfileLabel = if (isDeviceEngine) {
-            TtsEngineType.DEVICE_UNLIMITED.label
+        val remoteUrl = episode.audioUrl?.trim()?.takeIf { it.isNotEmpty() }
+        if (remoteUrl != null) {
+            playRemoteGitHubAudio(
+                story = story,
+                episode = episode,
+                audioUrl = remoteUrl,
+                startPositionSec = cur.positionSeconds,
+                voice = episode.selectedVoice,
+                effectiveEngine = cur.activeTtsEngine,
+                forceRefresh = true
+            )
         } else {
-            "Giọng Charon • Gemini TTS"
+            _state.value = cur.copy(
+                isSynthesizingAudio = false,
+                isPlaying = false,
+                audioError = "Tập truyện này chưa có đường dẫn âm thanh (audioUrl). Vui lòng tải lại kho truyện."
+            )
         }
+    }
 
-        _state.value = _state.value.copy(
-            isSynthesizingAudio = true,
-            isPlaying = false,
-            audioError = null,
-            activeTtsEngine = engineType,
-            narrationSource = NarrationSource.TTS_AI,
-            voiceProfileLabel = sourceProfileLabel,
-            activeVoiceCue = if (isDeviceEngine) "Đang tạo giọng AI Tiếng Việt..." else "Đang tạo giọng Charon..."
-        )
+    suspend fun synthesizeEpisodeToFileForPublish(
+        episode: Episode,
+        voice: GeminiVoice
+    ): Result<Pair<File, Int>> {
+        val res = charonTts.synthesizeEpisodeToFile(episode, voice)
+        return res.map { file ->
+            val measuredSec = measureFileDurationSeconds(file) ?: episode.durationSeconds.coerceAtLeast(15)
+            file to measuredSec
+        }
+    }
 
-        synthesisJob = scope.launch {
-            val result: Result<SynthesizedVietnameseAudio> = if (isDeviceEngine) {
-                deviceTtsEngine.synthesizeEpisodeToFile(
-                    episode = episode,
-                    speed = episode.voiceSpeed,
-                    pitch = episode.voicePitch
-                )
-            } else {
-                charonTts.synthesizeEpisodeToFile(episode).map { file ->
-                    SynthesizedVietnameseAudio(file = file, pitchSpeedBakedIn = true)
-                }
-            }
-            if (!isActive || activeToken != playbackToken) return@launch
+    suspend fun readAudioBytesFromUri(uri: Uri): Pair<ByteArray, String>? = withContext(Dispatchers.IO) {
+        val fileName = resolveFileName(uri)?.lowercase().orEmpty()
+        val mime = context.contentResolver.getType(uri)?.lowercase().orEmpty()
+        val ext = when {
+            fileName.endsWith(".mp3") || mime.contains("mpeg") || mime.contains("mp3") -> "mp3"
+            else -> "wav"
+        }
+        val bytes = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        }.getOrNull() ?: return@withContext null
+        if (bytes.isEmpty()) return@withContext null
+        bytes to ext
+    }
 
-            result.onSuccess { synthAudio ->
-                val audioFile = synthAudio.file
-                val player = runCatching {
-                    MediaPlayer().apply {
-                        setDataSource(audioFile.absolutePath)
-                        prepare()
-                        setOnCompletionListener {
-                            scope.launch {
-                                if (activeToken == playbackToken) {
-                                    handleEpisodeCompleted()
-                                }
-                            }
-                        }
-                    }
-                }.getOrNull()
-
-                if (player == null) {
-                    _state.value = _state.value.copy(
-                        isSynthesizingAudio = false,
-                        isPlaying = false,
-                        audioError = "Không thể phát tệp âm thanh vừa tạo."
-                    )
-                    return@onSuccess
-                }
-
-                mediaPlayer = player
-                episodePitchSpeedBakedIn = synthAudio.pitchSpeedBakedIn
-                if (!synthAudio.pitchSpeedBakedIn) {
-                    episodeVoiceSpeedMultiplier = episode.voiceSpeed.coerceIn(0.6f, 1.5f)
-                    episodeVoicePitchMultiplier = episode.voicePitch.coerceIn(0.5f, 1.3f)
-                } else {
-                    episodeVoiceSpeedMultiplier = 1.0f
-                    episodeVoicePitchMultiplier = 1.0f
-                }
-
-                val actualDurSec = (player.duration / 1000).coerceAtLeast(1)
-                val targetStartSec = startPositionSec.coerceIn(0, (actualDurSec - 2).coerceAtLeast(0))
-                if (targetStartSec > 0) {
-                    runCatching { player.seekTo(targetStartSec * 1000) }
-                }
-
-                applyMediaPlayerSpeed(_state.value.playbackSpeed)
-                player.start()
-
-                val pIdx = estimateParagraphForSeconds(episode, targetStartSec, actualDurSec)
-                val moodCue = episode.paragraphs.getOrNull(pIdx)?.let(::detectPrimaryMoodLabel) ?: "Trầm ấm"
-                val prefix = if (isDeviceEngine) "AI Tiếng Việt" else "Charon"
-                _state.value = _state.value.copy(
-                    isSynthesizingAudio = false,
-                    isPlaying = true,
-                    audioError = null,
-                    durationSeconds = actualDurSec,
-                    positionSeconds = targetStartSec,
-                    activeParagraphIndex = pIdx,
-                    activeVoiceCue = "$prefix • $moodCue",
-                    voiceProfileLabel = sourceProfileLabel
-                )
-                startTicker()
-                onProgressUpdate(episode.id, story.id, targetStartSec, actualDurSec, false)
-                onAudioDurationResolved(story.id, episode.id, actualDurSec, sourceProfileLabel)
-            }.onFailure { err ->
-                _state.value = _state.value.copy(
-                    isSynthesizingAudio = false,
-                    isPlaying = false,
-                    activeVoiceCue = if (isDeviceEngine) "AI Tiếng Việt • Lỗi" else "Charon • Lỗi tạo âm thanh",
-                    audioError = err.message ?: "Không thể tạo âm thanh cho tập này."
-                )
-            }
+    private suspend fun measureFileDurationSeconds(file: File): Int? = withContext(Dispatchers.IO) {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(file.absolutePath)
+            val durMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull() ?: return@withContext null
+            (durMs / 1000L).toInt().coerceAtLeast(1)
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { retriever.release() }
         }
     }
 
@@ -365,7 +426,6 @@ class DualChannelAudioManager(
         mediaPlayer = player
         episodeVoiceSpeedMultiplier = 1.0f
         episodeVoicePitchMultiplier = 1.0f
-        episodePitchSpeedBakedIn = true
         applyMediaPlayerSpeed(_state.value.playbackSpeed)
         val durationSec = (player.duration / 1000).coerceAtLeast(1)
         player.start()
@@ -398,35 +458,67 @@ class DualChannelAudioManager(
 
     fun speakVoicePreview(
         sampleText: String,
+        voice: GeminiVoice,
         speed: Float,
         pitch: Float,
+        onReadyToPlay: () -> Unit,
         onFinished: () -> Unit,
         onError: (String) -> Unit
     ) {
         pauseNarrationOnly()
-        scope.launch {
-            deviceTtsEngine.speakPreview(
-                text = sampleText,
-                speed = speed,
-                pitch = pitch,
-                onFinished = onFinished,
-                onError = onError
-            )
+        stopVoicePreview()
+
+        previewJob = scope.launch {
+            val synthRes = charonTts.synthesizePreviewToFile(sampleText, voice)
+            if (!isActive) return@launch
+            synthRes.onSuccess { audioFile ->
+                val player = runCatching {
+                    MediaPlayer().apply {
+                        setDataSource(audioFile.absolutePath)
+                        prepare()
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            runCatching {
+                                val params = playbackParams
+                                params.speed = speed.coerceIn(0.6f, 1.5f)
+                                params.pitch = pitch.coerceIn(0.5f, 1.3f)
+                                playbackParams = params
+                            }
+                        }
+                        setOnCompletionListener {
+                            stopVoicePreview()
+                            onFinished()
+                        }
+                    }
+                }.getOrNull()
+
+                if (player == null) {
+                    onError("Không thể phát bản nghe thử giọng ${voice.displayName}.")
+                    return@onSuccess
+                }
+                previewPlayer = player
+                onReadyToPlay()
+                player.start()
+            }.onFailure { err ->
+                onError(err.message ?: "Không thể tạo nghe thử giọng ${voice.displayName}.")
+            }
         }
     }
 
     fun stopVoicePreview() {
-        deviceTtsEngine.stopPreview()
+        previewJob?.cancel()
+        previewJob = null
+        runCatching {
+            previewPlayer?.stop()
+            previewPlayer?.release()
+        }
+        previewPlayer = null
     }
 
     fun refreshCurrentMetadata(updatedStory: Story, updatedEpisode: Episode) {
         val cur = _state.value
         if (cur.currentEpisode?.id != updatedEpisode.id) return
         val newDur = if (mediaPlayer != null) cur.durationSeconds else updatedEpisode.durationSeconds
-        if (!episodePitchSpeedBakedIn &&
-            cur.narrationSource == NarrationSource.TTS_AI &&
-            cur.activeTtsEngine == TtsEngineType.DEVICE_UNLIMITED
-        ) {
+        if (cur.narrationSource == NarrationSource.TTS_AI && updatedEpisode.isGeminiEngine) {
             episodeVoiceSpeedMultiplier = updatedEpisode.voiceSpeed.coerceIn(0.6f, 1.5f)
             episodeVoicePitchMultiplier = updatedEpisode.voicePitch.coerceIn(0.5f, 1.3f)
             if (mediaPlayer?.isPlaying == true) {
@@ -442,7 +534,6 @@ class DualChannelAudioManager(
 
     fun invalidateEpisodeTtsCache(episode: Episode) {
         charonTts.invalidateCacheForEpisode(episode)
-        deviceTtsEngine.invalidateCacheForEpisode(episode.id)
     }
 
     fun measureLocalAudioInfo(uri: Uri): Pair<String, Int>? {
@@ -473,11 +564,8 @@ class DualChannelAudioManager(
         localAudioUri = null
         val resumeSec = cur.positionSeconds.coerceIn(0, episode.durationSeconds)
         val pIdx = estimateParagraphForSeconds(episode, resumeSec, episode.durationSeconds)
-        val targetEngine = if (episode.narrationEngine == TtsEngineType.DEVICE_UNLIMITED) {
-            TtsEngineType.DEVICE_UNLIMITED
-        } else {
-            TtsEngineType.GEMINI_CHARON
-        }
+        val targetEngine = if (episode.isGeminiEngine) episode.narrationEngine else TtsEngineType.GEMINI_CHARON
+        val remoteUrl = episode.audioUrl?.trim()?.takeIf { it.isNotEmpty() }
 
         _state.value = cur.copy(
             narrationSource = NarrationSource.TTS_AI,
@@ -489,7 +577,22 @@ class DualChannelAudioManager(
             statusNotice = null,
             audioError = null
         )
-        synthesizeAndPlayEpisode(story, episode, resumeSec, targetEngine)
+        if (remoteUrl != null) {
+            playRemoteGitHubAudio(
+                story = story,
+                episode = episode,
+                audioUrl = remoteUrl,
+                startPositionSec = resumeSec,
+                voice = episode.selectedVoice,
+                effectiveEngine = targetEngine
+            )
+        } else {
+            _state.value = _state.value.copy(
+                isPlaying = false,
+                isSynthesizingAudio = false,
+                audioError = "Tập này chưa có tệp âm thanh trên GitHub (audioUrl)."
+            )
+        }
     }
 
     fun togglePlayPause() {
@@ -518,7 +621,23 @@ class DualChannelAudioManager(
             } else if (cur.narrationSource == NarrationSource.TTS_AI) {
                 val restartFromBeginning = cur.positionSeconds >= cur.durationSeconds - 1
                 val startSec = if (restartFromBeginning) 0 else cur.positionSeconds
-                synthesizeAndPlayEpisode(story, ep, startSec, cur.activeTtsEngine)
+                val remoteUrl = ep.audioUrl?.trim()?.takeIf { it.isNotEmpty() }
+                if (remoteUrl != null) {
+                    playRemoteGitHubAudio(
+                        story = story,
+                        episode = ep,
+                        audioUrl = remoteUrl,
+                        startPositionSec = startSec,
+                        voice = ep.selectedVoice,
+                        effectiveEngine = cur.activeTtsEngine
+                    )
+                } else {
+                    _state.value = cur.copy(
+                        isPlaying = false,
+                        isSynthesizingAudio = false,
+                        audioError = "Tập truyện này chưa có đường dẫn âm thanh (audioUrl)."
+                    )
+                }
             }
             onProgressUpdate(ep.id, story.id, _state.value.positionSeconds, _state.value.durationSeconds, false)
         }
@@ -559,11 +678,11 @@ class DualChannelAudioManager(
             runCatching { player.seekTo(clamped * 1000) }
             val newParagraph = estimateParagraphForSeconds(ep, clamped, durSec)
             val moodCue = ep.paragraphs.getOrNull(newParagraph)?.let(::detectPrimaryMoodLabel) ?: "Trầm ấm"
-            val prefix = if (cur.activeTtsEngine == TtsEngineType.DEVICE_UNLIMITED) "AI Tiếng Việt" else "Charon"
+            val voicePrefix = ep.selectedVoice.displayName
             _state.value = cur.copy(
                 positionSeconds = clamped,
                 activeParagraphIndex = newParagraph,
-                activeVoiceCue = if (cur.narrationSource == NarrationSource.TTS_AI) "$prefix • $moodCue" else cur.activeVoiceCue
+                activeVoiceCue = if (cur.narrationSource == NarrationSource.TTS_AI) "$voicePrefix • $moodCue" else cur.activeVoiceCue
             )
         } else if (cur.narrationSource == NarrationSource.TTS_AI) {
             val newParagraph = estimateParagraphForSeconds(ep, clamped, durSec)
@@ -571,7 +690,21 @@ class DualChannelAudioManager(
                 positionSeconds = clamped,
                 activeParagraphIndex = newParagraph
             )
-            synthesizeAndPlayEpisode(story, ep, clamped, cur.activeTtsEngine)
+            val remoteUrl = ep.audioUrl?.trim()?.takeIf { it.isNotEmpty() }
+            if (remoteUrl != null) {
+                playRemoteGitHubAudio(
+                    story = story,
+                    episode = ep,
+                    audioUrl = remoteUrl,
+                    startPositionSec = clamped,
+                    voice = ep.selectedVoice,
+                    effectiveEngine = cur.activeTtsEngine
+                )
+            } else {
+                _state.value = _state.value.copy(
+                    audioError = "Tập truyện này chưa có đường dẫn âm thanh (audioUrl)."
+                )
+            }
         }
         onProgressUpdate(ep.id, story.id, clamped, durSec, false)
     }
@@ -679,8 +812,7 @@ class DualChannelAudioManager(
                 val estPara = estimateParagraphForSeconds(ep, clampedPos, durSec)
                 val voiceCue = if (cur.narrationSource == NarrationSource.TTS_AI) {
                     val mood = ep.paragraphs.getOrNull(estPara)?.let(::detectPrimaryMoodLabel) ?: "Trầm ấm"
-                    val prefix = if (cur.activeTtsEngine == TtsEngineType.DEVICE_UNLIMITED) "AI Tiếng Việt" else "Charon"
-                    "$prefix • $mood"
+                    "${ep.selectedVoice.displayName} • $mood"
                 } else {
                     cur.activeVoiceCue
                 }
@@ -763,9 +895,9 @@ class DualChannelAudioManager(
 
     fun release() {
         cancelPlaybackJobs()
+        stopVoicePreview()
         sleepTimerJob?.cancel()
         releaseMediaPlayer()
-        deviceTtsEngine.release()
         ambientEngine.release()
         scope.cancel()
     }

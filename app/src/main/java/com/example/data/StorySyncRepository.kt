@@ -4,6 +4,7 @@ import com.example.R
 import com.example.model.ArtworkStyle
 import com.example.model.Episode
 import com.example.model.EpisodeProgress
+import com.example.model.GitHubSyncConfig
 import com.example.model.ListeningHistoryEntry
 import com.example.model.Story
 import com.example.model.StoryCategory
@@ -36,7 +37,8 @@ data class PublishEpisodeDraftInput(
     val audioSourceLabel: String?,
     val narrationEngine: TtsEngineType,
     val voiceSpeed: Float,
-    val voicePitch: Float
+    val voicePitch: Float,
+    val audioUrl: String? = null
 )
 
 class StorySyncRepository(
@@ -73,6 +75,59 @@ class StorySyncRepository(
 
     private fun commentsCol(uid: String) =
         db.collection("users").document(uid).collection("comments")
+
+    private fun githubCatalogConfigDoc() =
+        db.collection("app_config").document("github_catalog")
+
+    fun observePublicGitHubConfig(): Flow<GitHubSyncConfig?> = flow {
+        requireUserId()
+        emitAll(
+            githubCatalogConfigDoc()
+                .snapshots()
+                .map { snapshot ->
+                    if (!snapshot.exists()) return@map null
+                    val dto = snapshot.toObject(FirestoreGitHubCatalogConfigDto::class.java)
+                        ?: return@map null
+                    if (dto.username.isBlank() || dto.repoName.isBlank()) return@map null
+                    GitHubSyncConfig(
+                        username = dto.username,
+                        repoName = dto.repoName,
+                        branch = dto.branch.ifBlank { "main" },
+                        personalAccessToken = ""
+                    )
+                }
+                .catch { error ->
+                    val fsErr = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsErr == null && error is CancellationException) throw error
+                    emit(null)
+                }
+        )
+    }
+
+    suspend fun savePublicGitHubConfig(config: GitHubSyncConfig): Result<Unit> {
+        val docPath = "app_config/github_catalog"
+        return try {
+            requireUserId()
+            if (!config.isReadConfigured) return Result.success(Unit)
+            // Strictly persist ONLY public repository coordinates; NEVER store PAT in Firestore.
+            githubCatalogConfigDoc().set(
+                mapOf(
+                    "username" to config.cleanUsername.take(80),
+                    "repoName" to config.cleanRepoName.take(120),
+                    "branch" to config.cleanBranch.take(80),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
 
     suspend fun seedCatalogIfEmpty(localStore: StoryPreferencesStore): Result<Unit> {
         var currentPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/stories"
@@ -244,12 +299,7 @@ class StorySyncRepository(
             combine(storyStream, episodeStream) { storyDtos, episodeDtos ->
                 val episodesByStory = episodeDtos
                     .map { epDto ->
-                        val engine = TtsEngineType.entries.firstOrNull { it.name == epDto.narrationEngine }
-                            ?: if (epDto.audioSourceLabel?.startsWith("File:") == true) {
-                                TtsEngineType.LOCAL_FILE
-                            } else {
-                                TtsEngineType.GEMINI_CHARON
-                            }
+                        val engine = TtsEngineType.fromRaw(epDto.narrationEngine, epDto.audioSourceLabel)
                         Episode(
                             id = epDto.id,
                             storyId = epDto.storyId,
@@ -259,8 +309,9 @@ class StorySyncRepository(
                             paragraphs = epDto.paragraphs.ifEmpty { listOf("Chưa có lời thoại.") },
                             audioSourceLabel = epDto.audioSourceLabel,
                             narrationEngine = engine,
-                            voiceSpeed = (epDto.voiceSpeed?.toFloat() ?: 0.92f).coerceIn(0.6f, 1.5f),
-                            voicePitch = (epDto.voicePitch?.toFloat() ?: 0.78f).coerceIn(0.5f, 1.3f)
+                            voiceSpeed = (epDto.voiceSpeed?.toFloat() ?: 1.0f).coerceIn(0.6f, 1.5f),
+                            voicePitch = (epDto.voicePitch?.toFloat() ?: 1.0f).coerceIn(0.5f, 1.3f),
+                            audioUrl = epDto.audioUrl
                         )
                     }
                     .groupBy { it.storyId }
@@ -478,7 +529,8 @@ class StorySyncRepository(
         currentStoryEpisodes: List<Episode>,
         narrationEngine: TtsEngineType? = null,
         voiceSpeed: Float? = null,
-        voicePitch: Float? = null
+        voicePitch: Float? = null,
+        audioUrl: String? = null
     ): Result<Unit> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/episodes/$episodeId"
         return try {
@@ -522,6 +574,9 @@ class StorySyncRepository(
             if (voicePitch != null) {
                 epUpdate["voicePitch"] = voicePitch.coerceIn(0.5f, 1.3f).toDouble()
             }
+            if (!audioUrl.isNullOrBlank()) {
+                epUpdate["audioUrl"] = audioUrl.trim().take(500)
+            }
 
             val batch = db.batch()
             batch.update(epRef, epUpdate)
@@ -549,9 +604,9 @@ class StorySyncRepository(
         paragraphs: List<String>,
         audioSourceLabel: String?,
         currentStoryEpisodes: List<Episode>,
-        narrationEngine: TtsEngineType = TtsEngineType.DEVICE_UNLIMITED,
-        voiceSpeed: Float = 0.92f,
-        voicePitch: Float = 0.78f
+        narrationEngine: TtsEngineType = TtsEngineType.GEMINI_CHARON,
+        voiceSpeed: Float = 1.0f,
+        voicePitch: Float = 1.0f
     ): Result<Episode> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/episodes"
         return try {
@@ -633,7 +688,10 @@ class StorySyncRepository(
         synopsis: String,
         tags: List<String>,
         badgeText: String,
-        episodesInput: List<PublishEpisodeDraftInput>
+        episodesInput: List<PublishEpisodeDraftInput>,
+        customStoryId: String? = null,
+        episodeIdOverrides: Map<String, String> = emptyMap(),
+        narratorName: String = "Charon"
     ): Result<Pair<Story, Map<String, String>>> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/stories"
         return try {
@@ -645,9 +703,10 @@ class StorySyncRepository(
             val safeTags = tags.map { it.trim().removePrefix("#") }.filter { it.isNotEmpty() }.take(12)
                 .ifEmpty { listOf("Đêm khuya", "Tâm linh") }
             val safeBadge = badgeText.trim().take(30).ifEmpty { "Mới" }
+            val safeNarrator = narratorName.trim().take(60).ifEmpty { "Charon" }
             require(episodesInput.isNotEmpty()) { "Cần ít nhất 1 tập để xuất bản." }
 
-            val storyId = "story_creator_${shortUuid()}"
+            val storyId = customStoryId?.takeIf(::isValidFirestoreId) ?: "story_creator_${shortUuid()}"
             val storyRef = storiesCol(uid).document(storyId)
             docPath = storyRef.path
 
@@ -665,7 +724,8 @@ class StorySyncRepository(
 
             var totalDur = 0
             episodesInput.take(20).forEachIndexed { idx, epInput ->
-                val epId = "ep_creator_${shortUuid()}"
+                val epId = episodeIdOverrides[epInput.draftId]?.takeIf(::isValidFirestoreId)
+                    ?: "ep_creator_${shortUuid()}"
                 draftIdToRealEpisodeId[epInput.draftId] = epId
                 val cleanEpTitle = epInput.title.trim().ifEmpty { "Tập ${idx + 1}" }.take(160)
                 val cleanParagraphs = epInput.paragraphs.map { it.trim() }.filter { it.isNotEmpty() }.take(60)
@@ -676,24 +736,26 @@ class StorySyncRepository(
                 val safePitch = epInput.voicePitch.coerceIn(0.5f, 1.3f)
                 val safeLabel = epInput.audioSourceLabel?.trim()?.take(160)?.ifEmpty { null }
                     ?: epInput.narrationEngine.label
+                val safeAudioUrl = epInput.audioUrl?.trim()?.take(500)?.ifEmpty { null }
 
                 val epRef = episodesCol(uid).document(epId)
-                batch.set(
-                    epRef,
-                    mapOf(
-                        "storyId" to storyId,
-                        "number" to (idx + 1).toLong(),
-                        "title" to cleanEpTitle,
-                        "durationSeconds" to safeDuration.toLong(),
-                        "paragraphs" to cleanParagraphs,
-                        "audioSourceLabel" to safeLabel,
-                        "narrationEngine" to epInput.narrationEngine.name,
-                        "voiceSpeed" to safeSpeed.toDouble(),
-                        "voicePitch" to safePitch.toDouble(),
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
+                val epPayload = mutableMapOf<String, Any>(
+                    "storyId" to storyId,
+                    "number" to (idx + 1).toLong(),
+                    "title" to cleanEpTitle,
+                    "durationSeconds" to safeDuration.toLong(),
+                    "paragraphs" to cleanParagraphs,
+                    "audioSourceLabel" to safeLabel,
+                    "narrationEngine" to epInput.narrationEngine.name,
+                    "voiceSpeed" to safeSpeed.toDouble(),
+                    "voicePitch" to safePitch.toDouble(),
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
                 )
+                if (safeAudioUrl != null) {
+                    epPayload["audioUrl"] = safeAudioUrl
+                }
+                batch.set(epRef, epPayload)
                 createdEpisodes += Episode(
                     id = epId,
                     storyId = storyId,
@@ -704,7 +766,8 @@ class StorySyncRepository(
                     audioSourceLabel = safeLabel,
                     narrationEngine = epInput.narrationEngine,
                     voiceSpeed = safeSpeed,
-                    voicePitch = safePitch
+                    voicePitch = safePitch,
+                    audioUrl = safeAudioUrl
                 )
             }
 
@@ -714,7 +777,7 @@ class StorySyncRepository(
                     "title" to cleanTitle,
                     "subtitle" to cleanSubtitle,
                     "category" to safeCategory.name,
-                    "narrator" to "Charon",
+                    "narrator" to safeNarrator,
                     "badgeText" to safeBadge,
                     "synopsis" to cleanSynopsis,
                     "tags" to safeTags,
@@ -733,7 +796,7 @@ class StorySyncRepository(
                 title = cleanTitle,
                 subtitle = cleanSubtitle,
                 category = safeCategory,
-                narrator = "Charon",
+                narrator = safeNarrator,
                 listenCount = 0L,
                 badgeText = safeBadge,
                 synopsis = cleanSynopsis,
