@@ -1,0 +1,85 @@
+package com.example
+
+import com.example.audio.ProsodySegment
+import com.example.audio.TtsProsodyParser
+import com.example.audio.VoiceMood
+import com.example.data.StoryCatalog
+import com.example.model.formatListenCount
+import com.example.model.formatTotalDuration
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TtsProsodyParserTest {
+
+    @Test
+    fun parsesMoodsPausesAndEllipsisWithoutLeakingRawTags() {
+        val raw = "[calm] Gốc đa đầu làng... [pause=0.5] [whispering] Minh ơi... mở cửa đi con... [pause=0.8]"
+        val segments = TtsProsodyParser.parseParagraph(raw)
+
+        val speakSegments = segments.filterIsInstance<ProsodySegment.Speak>()
+        val pauseSegments = segments.filterIsInstance<ProsodySegment.Pause>()
+
+        assertTrue(speakSegments.any { it.mood == VoiceMood.CALM && it.text.contains("Gốc đa") })
+        assertTrue(speakSegments.any { it.mood == VoiceMood.WHISPERING && it.text.contains("Minh ơi") })
+        assertTrue(pauseSegments.any { it.durationSeconds == 0.5f })
+        assertTrue(pauseSegments.any { it.durationSeconds == 0.8f })
+        assertTrue(speakSegments.none { it.text.contains("[") || it.text.contains("]") })
+    }
+
+    @Test
+    fun stripTagsRemovesAllDirectiveMarkers() {
+        val raw = "[eerie] Bóng trắng lướt qua [pause=0.8] [whispering] đừng quay lại..."
+        val clean = TtsProsodyParser.stripTags(raw)
+        assertFalse(clean.contains("["))
+        assertFalse(clean.contains("]"))
+        assertEquals("Bóng trắng lướt qua đừng quay lại...", clean)
+    }
+
+    @Test
+    fun allCatalogStoriesAreFullWithCompleteEpisodesAndProsodyDirections() {
+        val seenEpisodeIds = mutableSetOf<String>()
+        StoryCatalog.stories.forEach { story ->
+            assertEquals("Charon", story.narrator)
+            assertEquals("Full", story.badgeText)
+            assertEquals(4, story.episodes.size)
+            story.episodes.forEachIndexed { index, ep ->
+                assertEquals(index + 1, ep.number)
+                assertTrue(seenEpisodeIds.add(ep.id))
+                assertTrue(ep.paragraphs.size >= 4)
+                val joined = ep.paragraphs.joinToString(" ")
+                assertTrue(joined.contains("[whispering]") || joined.contains("[calm]"))
+            }
+        }
+    }
+
+    @Test
+    fun liveDurationAndListenCountReflectRealtimeChanges() {
+        val base = StoryCatalog.stories.first()
+        assertEquals("184.200 lượt nghe", base.viewCountText)
+        val incremented = base.copy(listenCount = base.listenCount + 1L)
+        assertEquals("184.201 lượt nghe", incremented.viewCountText)
+
+        val updatedEp = base.episodes.first().copy(durationSeconds = 300)
+        val updatedStory = base.copy(episodes = listOf(updatedEp) + base.episodes.drop(1))
+        assertEquals(base.totalDurationSeconds + (300 - base.episodes.first().durationSeconds), updatedStory.totalDurationSeconds)
+        assertEquals("16 phút 20 giây", formatTotalDuration(980))
+        assertEquals("1 lượt nghe", formatListenCount(1L))
+    }
+
+    @Test
+    fun sanitizePureNarrationScriptStripsAllBracketsWhilePreservingPunctuationAndBreaks() {
+        val raw = "(thở dài) Đêm xuống lạnh buốt... [im lặng 3 giây]\n\nTiếng bước chân. Gần hơn — ngay sau lưng... [hạ giọng]"
+        val sanitized = TtsProsodyParser.sanitizePureNarrationScript(raw)
+        assertFalse(sanitized.contains("("))
+        assertFalse(sanitized.contains(")"))
+        assertFalse(sanitized.contains("["))
+        assertFalse(sanitized.contains("]"))
+        assertTrue(sanitized.contains("Đêm xuống lạnh buốt..."))
+        assertTrue(sanitized.contains("\n\n"))
+        assertTrue(sanitized.contains("Gần hơn — ngay sau lưng..."))
+        assertEquals("2026", com.example.ui.CREATOR_ADMIN_PIN)
+        assertTrue(com.example.model.TtsEngineType.DEVICE_UNLIMITED.label.contains("Tiếng Việt"))
+    }
+}

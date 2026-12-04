@@ -1,0 +1,6 @@
+{
+  "name": "Đêm Linh",
+  "description": "Ứng dụng nghe truyện audio tâm linh, kinh dị dân gian Việt Nam với âm thanh nền sống động và giọng đọc AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

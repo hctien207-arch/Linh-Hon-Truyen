@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "SyncedStory": {
+      "title": "SyncedStory",
+      "description": "An audio folklore/spiritual story belonging to a signed-in user with real-time synced metadata, total audio duration, and listen counter.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Story title" },
+        "subtitle": { "type": "string", "description": "Short subtitle" },
+        "category": {
+          "type": "string",
+          "enum": ["FOLKLORE", "TRUE_SPIRITUAL", "URBAN_MYSTERY", "BEDTIME_STRANGE", "ALL"]
+        },
+        "narrator": { "type": "string", "description": "Exclusive narrator voice (Charon)" },
+        "badgeText": { "type": "string", "description": "Display status badge (Full, Mới, Charon)" },
+        "synopsis": { "type": "string", "description": "Story synopsis" },
+        "tags": { "type": "array", "description": "Up to 12 descriptive tags" },
+        "artwork": {
+          "type": "string",
+          "enum": ["HERO_BAN_MUONG", "WELL", "MOUNTAIN_PASS", "ROOM_404", "AMULET_CURSE", "RIVER_SHRINE", "HOSPITAL_DIARY"]
+        },
+        "coverDrawableName": { "type": "string", "description": "Optional bundled drawable resource name" },
+        "featured": { "type": "boolean", "description": "Whether highlighted in featured hero banner" },
+        "listenCount": { "type": "integer", "description": "Real-time listen counter updated via FieldValue.increment(1)" },
+        "totalDurationSeconds": { "type": "integer", "description": "Total summed duration of all episodes in seconds" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "category",
+        "narrator",
+        "badgeText",
+        "synopsis",
+        "tags",
+        "artwork",
+        "featured",
+        "listenCount",
+        "totalDurationSeconds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncedEpisode": {
+      "title": "SyncedEpisode",
+      "description": "An audio episode with editable transcript, prosody tags, real-time audio duration, and audio source label.",
+      "type": "object",
+      "properties": {
+        "storyId": { "type": "string", "description": "Parent story ID" },
+        "number": { "type": "integer", "description": "1-based episode index" },
+        "title": { "type": "string", "description": "Episode title" },
+        "durationSeconds": { "type": "integer", "description": "Audio duration in seconds, auto-updated from actual WAV/MP3 or manual edits" },
+        "paragraphs": { "type": "array", "description": "Episode transcript paragraphs with prosody tags" },
+        "audioSourceLabel": { "type": "string", "description": "Optional active audio source description (e.g. Charon or local file name)" },
+        "narrationEngine": {
+          "type": "string",
+          "enum": ["GEMINI_CHARON", "DEVICE_UNLIMITED", "LOCAL_FILE"],
+          "description": "Optional narration synthesis or playback engine"
+        },
+        "voiceSpeed": { "type": "number", "description": "Optional AI speech speed multiplier (0.5..2.0)" },
+        "voicePitch": { "type": "number", "description": "Optional AI voice pitch/depth multiplier (0.4..1.6)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "storyId",
+        "number",
+        "title",
+        "durationSeconds",
+        "paragraphs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EpisodeProgressDoc": {
+      "title": "EpisodeProgressDoc",
+      "description": "Per-episode playback position and completion state.",
+      "type": "object",
+      "properties": {
+        "storyId": { "type": "string" },
+        "episodeId": { "type": "string" },
+        "positionSeconds": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "lastPlayedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storyId", "episodeId", "positionSeconds", "durationSeconds", "completed", "lastPlayedAt", "createdAt", "updatedAt"]
+    },
+    "BookmarkDoc": {
+      "title": "BookmarkDoc",
+      "description": "Saved story bookmark marker.",
+      "type": "object",
+      "properties": {
+        "storyId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storyId", "createdAt"]
+    },
+    "ListeningHistoryDoc": {
+      "title": "ListeningHistoryDoc",
+      "description": "Recent episode playback history entry.",
+      "type": "object",
+      "properties": {
+        "storyId": { "type": "string" },
+        "episodeId": { "type": "string" },
+        "playedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storyId", "episodeId", "playedAt", "createdAt", "updatedAt"]
+    },
+    "StoryCommentDoc": {
+      "title": "StoryCommentDoc",
+      "description": "Listener spiritual experience comment on a story.",
+      "type": "object",
+      "properties": {
+        "storyId": { "type": "string" },
+        "author": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAtText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storyId", "author", "content", "createdAtText", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/SyncedStory" },
+      "description": "User's real-time synchronized folklore & horror audio stories."
+    },
+    "/users/{userId}/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/SyncedEpisode" },
+      "description": "User's real-time synchronized audio episodes and transcripts."
+    },
+    "/users/{userId}/progress/{episodeId}": {
+      "schema": { "$ref": "#/entities/EpisodeProgressDoc" },
+      "description": "Playback resume progress per episode."
+    },
+    "/users/{userId}/bookmarks/{storyId}": {
+      "schema": { "$ref": "#/entities/BookmarkDoc" },
+      "description": "User's bookmarked story IDs."
+    },
+    "/users/{userId}/history/{episodeId}": {
+      "schema": { "$ref": "#/entities/ListeningHistoryDoc" },
+      "description": "Listening history sorted by most recent playback."
+    },
+    "/users/{userId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/StoryCommentDoc" },
+      "description": "Spiritual experience comments shared by the user."
+    }
+  }
+}

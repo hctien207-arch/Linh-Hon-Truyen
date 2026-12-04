@@ -1,0 +1,285 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStoryCategory(category) {
+      return category in ['FOLKLORE', 'TRUE_SPIRITUAL', 'URBAN_MYSTERY', 'BEDTIME_STRANGE', 'ALL'];
+    }
+
+    function isValidArtwork(artwork) {
+      return artwork in [
+        'HERO_BAN_MUONG',
+        'WELL',
+        'MOUNTAIN_PASS',
+        'ROOM_404',
+        'AMULET_CURSE',
+        'RIVER_SHRINE',
+        'HOSPITAL_DIARY'
+      ];
+    }
+
+    function isValidStory(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.subtitle is string && data.subtitle.size() <= 200 &&
+             data.category is string && isValidStoryCategory(data.category) &&
+             data.narrator is string && data.narrator.size() >= 1 && data.narrator.size() <= 60 &&
+             data.badgeText is string && data.badgeText.size() >= 1 && data.badgeText.size() <= 30 &&
+             data.synopsis is string && data.synopsis.size() <= 1500 &&
+             data.tags is list && data.tags.size() <= 12 && (data.tags.size() == 0 || data.tags[0] is string) &&
+             data.artwork is string && isValidArtwork(data.artwork) &&
+             (!('coverDrawableName' in data) || data.coverDrawableName == null || (data.coverDrawableName is string && data.coverDrawableName.size() <= 120)) &&
+             data.featured is bool &&
+             data.listenCount is int && data.listenCount >= 0 && data.listenCount <= 100000000 &&
+             data.totalDurationSeconds is int && data.totalDurationSeconds >= 0 && data.totalDurationSeconds <= 86400 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEpisode(data) {
+      return data.storyId is string && isValidId(data.storyId) &&
+             data.number is int && data.number >= 1 && data.number <= 500 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.durationSeconds is int && data.durationSeconds >= 1 && data.durationSeconds <= 43200 &&
+             data.paragraphs is list && data.paragraphs.size() >= 1 && data.paragraphs.size() <= 60 &&
+             data.paragraphs[0] is string &&
+             (!('audioSourceLabel' in data) || data.audioSourceLabel == null || (data.audioSourceLabel is string && data.audioSourceLabel.size() <= 160)) &&
+             (!('narrationEngine' in data) || data.narrationEngine == null || data.narrationEngine in ['GEMINI_CHARON', 'DEVICE_UNLIMITED', 'LOCAL_FILE']) &&
+             (!('voiceSpeed' in data) || data.voiceSpeed == null || (data.voiceSpeed is number && data.voiceSpeed >= 0.5 && data.voiceSpeed <= 2.0)) &&
+             (!('voicePitch' in data) || data.voicePitch == null || (data.voicePitch is number && data.voicePitch >= 0.4 && data.voicePitch <= 1.6)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProgress(data) {
+      return data.storyId is string && isValidId(data.storyId) &&
+             data.episodeId is string && isValidId(data.episodeId) &&
+             data.positionSeconds is int && data.positionSeconds >= 0 && data.positionSeconds <= 43200 &&
+             data.durationSeconds is int && data.durationSeconds >= 1 && data.durationSeconds <= 43200 &&
+             data.completed is bool &&
+             data.lastPlayedAt is int && data.lastPlayedAt >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBookmark(data) {
+      return data.storyId is string && isValidId(data.storyId) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidHistory(data) {
+      return data.storyId is string && isValidId(data.storyId) &&
+             data.episodeId is string && isValidId(data.episodeId) &&
+             data.playedAt is int && data.playedAt >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidComment(data) {
+      return data.storyId is string && isValidId(data.storyId) &&
+             data.author is string && data.author.size() >= 1 && data.author.size() <= 60 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 1000 &&
+             data.createdAtText is string && data.createdAtText.size() >= 1 && data.createdAtText.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/stories/{storyId} {
+      allow get: if isSignedIn() && isOwner(userId) && isValidId(storyId);
+      allow list: if isSignedIn() && isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(storyId) &&
+                       incoming().keys().hasAll([
+                         'title', 'subtitle', 'category', 'narrator', 'badgeText',
+                         'synopsis', 'tags', 'artwork', 'featured',
+                         'listenCount', 'totalDurationSeconds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'title', 'subtitle', 'category', 'narrator', 'badgeText',
+                         'synopsis', 'tags', 'artwork', 'coverDrawableName', 'featured',
+                         'listenCount', 'totalDurationSeconds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidStory(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidStory(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(storyId) &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Atomic real-time listen count increment (+1)
+                         (incoming().listenCount == existing().listenCount + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['listenCount', 'updatedAt'])) ||
+                         // Action 2: Edit story details or sync summed duration
+                         (incoming().listenCount == existing().listenCount &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'title', 'subtitle', 'category', 'narrator', 'badgeText',
+                            'synopsis', 'tags', 'artwork', 'coverDrawableName', 'featured',
+                            'totalDurationSeconds', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isSignedIn() && isOwner(userId) && isValidId(storyId);
+    }
+
+    match /users/{userId}/episodes/{episodeId} {
+      allow get: if isSignedIn() && isOwner(userId) && isValidId(episodeId);
+      allow list: if isSignedIn() && isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(episodeId) &&
+                       incoming().keys().hasAll([
+                         'storyId', 'number', 'title', 'durationSeconds', 'paragraphs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'storyId', 'number', 'title', 'durationSeconds', 'paragraphs', 'audioSourceLabel',
+                         'narrationEngine', 'voiceSpeed', 'voicePitch', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidEpisode(incoming()) &&
+                       existsAfter(/databases/$(database)/documents/users/$(userId)/stories/$(incoming().storyId));
+
+      allow update: if isSignedIn() &&
+                       isValidEpisode(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(episodeId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().storyId == existing().storyId && (
+                         // Action 1: Edit episode title, transcript/script, order, duration, or audio settings
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'number', 'title', 'durationSeconds', 'paragraphs', 'audioSourceLabel',
+                           'narrationEngine', 'voiceSpeed', 'voicePitch', 'updatedAt'
+                         ]) ||
+                         // Action 2: Sync resolved WAV/MP3 audio duration and source label
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'durationSeconds', 'audioSourceLabel', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isOwner(userId) && isValidId(episodeId);
+    }
+
+    match /users/{userId}/progress/{episodeId} {
+      allow get: if isSignedIn() && isOwner(userId) && isValidId(episodeId);
+      allow list: if isSignedIn() && isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(episodeId) &&
+                       incoming().episodeId == episodeId &&
+                       incoming().keys().hasAll([
+                         'storyId', 'episodeId', 'positionSeconds', 'durationSeconds',
+                         'completed', 'lastPlayedAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'storyId', 'episodeId', 'positionSeconds', 'durationSeconds',
+                         'completed', 'lastPlayedAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidProgress(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidProgress(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(episodeId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().storyId == existing().storyId &&
+                       incoming().episodeId == existing().episodeId && (
+                         // Action: Update playback progress
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'positionSeconds', 'durationSeconds', 'completed', 'lastPlayedAt', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isOwner(userId) && isValidId(episodeId);
+    }
+
+    match /users/{userId}/bookmarks/{storyId} {
+      allow get: if isSignedIn() && isOwner(userId) && isValidId(storyId);
+      allow list: if isSignedIn() && isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(storyId) &&
+                       incoming().storyId == storyId &&
+                       incoming().keys().hasAll(['storyId', 'createdAt']) &&
+                       incoming().keys().hasOnly(['storyId', 'createdAt']) &&
+                       isValidBookmark(incoming());
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isOwner(userId) && isValidId(storyId);
+    }
+
+    match /users/{userId}/history/{episodeId} {
+      allow get: if isSignedIn() && isOwner(userId) && isValidId(episodeId);
+      allow list: if isSignedIn() && isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(episodeId) &&
+                       incoming().episodeId == episodeId &&
+                       incoming().keys().hasAll(['storyId', 'episodeId', 'playedAt', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['storyId', 'episodeId', 'playedAt', 'createdAt', 'updatedAt']) &&
+                       isValidHistory(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidHistory(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(episodeId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().episodeId == existing().episodeId && (
+                         // Action: Update most recent playback timestamp
+                         incoming().diff(existing()).affectedKeys().hasOnly(['storyId', 'playedAt', 'updatedAt'])
+                       );
+
+      allow delete: if isSignedIn() && isOwner(userId) && isValidId(episodeId);
+    }
+
+    match /users/{userId}/comments/{commentId} {
+      allow get: if isSignedIn() && isOwner(userId) && isValidId(commentId);
+      allow list: if isSignedIn() && isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(commentId) &&
+                       incoming().keys().hasAll(['storyId', 'author', 'content', 'createdAtText', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['storyId', 'author', 'content', 'createdAtText', 'createdAt', 'updatedAt']) &&
+                       isValidComment(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidComment(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(commentId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().storyId == existing().storyId && (
+                         // Action: Edit comment text
+                         incoming().diff(existing()).affectedKeys().hasOnly(['author', 'content', 'createdAtText', 'updatedAt'])
+                       );
+
+      allow delete: if isSignedIn() && isOwner(userId) && isValidId(commentId);
+    }
+  }
+}
