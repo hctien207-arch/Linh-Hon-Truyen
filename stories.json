@@ -1,6 +1,209 @@
 {
-  "updatedAt": 1796577638034,
+  "updatedAt": 1796590231221,
   "stories": [
+    {
+      "id": "story_gh_4fe6316f94",
+      "title": "Đêm Sương Bản Thái: Lời Nguyền Phí Phông",
+      "subtitle": "Chuyến đi thực địa vùng cao hóa thành cơn ác mộng khi lời đồn về loài ma ăn gan người bắt đầu trỗi dậy.",
+      "category": "FOLKLORE",
+      "categorySlug": "truyen-ma-dan-gian",
+      "narrator": "Charon",
+      "listenCount": 0,
+      "badgeText": "Mới",
+      "synopsis": "Minh theo chân người bạn thân về một bản người Thái heo hút giữa đại ngàn Tây Bắc. Ngay đêm đầu tiên, tiếng bước chân lạ trên sàn gỗ cùng mùi tanh nồng của máu tươi đã đánh thức nỗi kinh hoàng mang tên Phí Phông. Mười đêm trắng nơi rừng sâu, sự thật về hủ tục và lời nguyền truyền kiếp dần hé lộ.",
+      "tags": [
+        "Ma dân gian",
+        "Phí Phông",
+        "Bản người Thái",
+        "Rừng thiêng nước độc",
+        "Tâm linh Tây Bắc"
+      ],
+      "artwork": "WELL",
+      "isFeatured": false,
+      "totalDurationSeconds": 583,
+      "episodes": [
+        {
+          "id": "ep_gh_b334470d87",
+          "storyId": "story_gh_4fe6316f94",
+          "number": 1,
+          "title": "Tập 1: Chuyến Xe Lên Bản Mù Sương",
+          "durationSeconds": 69,
+          "paragraphs": [
+            "Sương sớm. Con dốc dựng đứng. Ánh đèn pha xe máy chỉ rọi được một khoảng mờ đục phía trước. Chúng tôi đã đi lạc khỏi đường lớn từ lúc chập tối.",
+            "Tôi ngồi sau lưng thằng Hùng, hai tay bám chặt lấy vạt áo khoác dày cộp của nó, gió rừng rít qua tai nghe u u như tiếng người khóc thầm, lạnh lẽo và âm u đến rợn người. Thằng Hùng bảo bản của nó nằm khuất sau dãy núi đá tai mèo, nơi mà người dưới xuôi hiếm khi đặt chân tới được.",
+            "Xe dừng lại trước một cây cầu treo cũ kỹ. Dây cáp rỉ sét. Tiếng ván gỗ kẽo kẹt dưới chân. Phía bên kia cầu, những nếp nhà sàn lờ mờ hiện ra trong màn sương trắng đục, im lìm như một bãi tha ma.",
+            "Đột nhiên, một bóng người đứng ngay đầu cầu. Ánh đèn pin quét qua. Đó là một bà lão mặc váy Thái đen, khuôn mặt nhăn nheo, đôi mắt đục ngầu nhìn chằm chằm vào tôi không chớp. Bà ta không nói một lời, chỉ giơ bàn tay gầy guộc chỉ thẳng vào cổ họng tôi rồi quay lưng bước vào bóng tối..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/truyen-ma-dan-gian\/story_gh_4fe6316f94-ep_gh_b334470d87.wav"
+        },
+        {
+          "id": "ep_gh_7bf0be0f64",
+          "storyId": "story_gh_4fe6316f94",
+          "number": 2,
+          "title": "Tập 2: Tiếng Cào Cửa Lúc Nửa Đêm",
+          "durationSeconds": 69,
+          "paragraphs": [
+            "Nửa đêm, gió rừng bỗng lặng ngắt. Không một tiếng côn trùng. Cả bản chìm trong sự tĩnh lặng chết chóc.",
+            "Tôi nằm trên chiếc đệm bông lau trong góc nhà sàn của bố mẹ thằng Hùng, mắt trân trân nhìn lên mái lá cọ đen kịt, mùi khói bếp quyện với mùi ẩm mốc của gỗ mục khiến lồng ngực nặng trĩu, khó thở vô cùng. Lúc bấy giờ, đồng hồ trên điện thoại vừa điểm đúng hai giờ sáng.",
+            "Bỗng nhiên... sột soạt... tiếng gì đó cào nhẹ lên vách nứa ngay sát đầu giường. Rất chậm. Rất đều. Tôi nín thở, mồ hôi lạnh túa ra ướt đẫm lưng áo.",
+            "Tiếng cào dừng lại. Thay vào đó là tiếng hít hà... khục khặc... ngay bên ngoài khe cửa sổ. Một mùi tanh nồng, hôi hám như mùi xác động vật thối rữa xộc thẳng vào mũi. Tôi hé mắt nhìn qua khe nứa... Một cái bóng đen lù lù, đôi mắt đỏ rực như hai hòn than đang áp sát vào vách nhà..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/truyen-ma-dan-gian\/story_gh_4fe6316f94-ep_gh_7bf0be0f64.wav"
+        },
+        {
+          "id": "ep_gh_e3841464c9",
+          "storyId": "story_gh_4fe6316f94",
+          "number": 3,
+          "title": "Tập 3: Vết Máu Trên Bậc Cầu Thang",
+          "durationSeconds": 54,
+          "paragraphs": [
+            "Trời vừa hửng sáng. Sương mù vẫn đặc quánh. Tôi bật dậy, tim vẫn còn đập thình thịch trong lồng ngực.",
+            "Thằng Hùng đã ra ngoài từ sớm để phụ bố nó sửa lại cái chuồng trâu bị sập đêm qua, để lại mình tôi trong căn nhà sàn rộng thênh thang, lạnh lẽo. Tôi bước ra cửa, định xuống sân rửa mặt cho tỉnh táo thì bỗng khựng lại.",
+            "Trên bậc cầu thang gỗ dẫn xuống sân... có những vết chân lạ. Không phải chân người đi dép. Mà là những dấu chân trần, ngón chân choãi rộng, dính đầy bùn đất và... máu tươi. Vệt máu kéo dài từ chân cầu thang lên tận sát vách nứa chỗ tôi nằm ngủ đêm qua.",
+            "Tôi rùng mình, vội vã chạy xuống sân tìm thằng Hùng. Ngay lúc đó, từ phía nhà bên cạnh vang lên tiếng gào khóc thảm thiết của một người đàn bà... Con lợn nái to nhất bản vừa bị moi sạch ruột ngay trong chuồng, không một vết cắn bên ngoài..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/truyen-ma-dan-gian\/story_gh_4fe6316f94-ep_gh_e3841464c9.wav"
+        },
+        {
+          "id": "ep_gh_d71d1ed821",
+          "storyId": "story_gh_4fe6316f94",
+          "number": 4,
+          "title": "Tập 4: Lời Thì Thầm Về Phí Phông",
+          "durationSeconds": 59,
+          "paragraphs": [
+            "Cả bản nháo nhác. Tiếng người xì xào. Không khí đặc quánh nỗi sợ hãi. Không ai dám nhắc thẳng tên thứ đã giết con vật kia.",
+            "Bố thằng Hùng ngồi thu lu bên bếp lửa, khuôn mặt khắc khổ hằn sâu những nếp nhăn âu lo, ông rít một hơi thuốc lào thật dài rồi nhả khói mù mịt, giọng trầm đục, run rẩy kể cho tôi nghe về một nỗi ám ảnh truyền đời của người Thái. Ông bảo, trong bản này có Phí Phông... thứ ma chuyên nhập vào người sống, ban ngày vẫn đi làm nương, nói cười bình thường, nhưng đêm đến lại tách hồn ra đi ăn thịt, ăn gan người và gia súc.",
+            "Tôi nghe mà sống lưng lạnh toát. Chả hiểu sao... tôi lại nhớ tới ánh mắt của bà lão đứng ở đầu cầu treo đêm hôm trước. Đúng lúc ấy, thằng Hùng hớt hải chạy về, mặt cắt không còn giọt máu.",
+            "Nó lắp bắp. Không xong rồi. Bà Mế ở cuối bản... đêm qua cũng vừa bị mất tích..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/truyen-ma-dan-gian\/story_gh_4fe6316f94-ep_gh_d71d1ed821.wav"
+        },
+        {
+          "id": "ep_gh_ca32c7e325",
+          "storyId": "story_gh_4fe6316f94",
+          "number": 5,
+          "title": "Tập 5: Bóng Đen Dưới Gầm Nhà Sàn",
+          "durationSeconds": 63,
+          "paragraphs": [
+            "Đêm thứ ba. Cả nhà không ai dám ngủ. Bếp lửa được chất đầy củi lớn. Ánh lửa bập bùng hắt bóng lên vách gỗ.",
+            "Nhưng đến quá nửa đêm, cơn buồn ngủ nặng trĩu vẫn kéo sập mí mắt tôi xuống, không gian xung quanh dần trở nên lờ mờ, văng vẳng bên tai chỉ còn tiếng củi nổ lách tách và tiếng gió rít qua khe sàn. Đột nhiên, một tiếng động lạ vang lên ngay dưới gầm nhà sàn.",
+            "Cộc... cộc... Tiếng gõ vào cột nhà. Rất khẽ. Tôi giật mình tỉnh giấc, lay mạnh thằng Hùng nhưng nó vẫn ngủ say như chết, hơi thở nặng nhọc.",
+            "Tôi rón rén bò lại gần khe hở trên sàn gỗ, ghé mắt nhìn xuống khoảng tối đen kịt bên dưới... Một ánh sáng xanh lè, lập lòe như ma trơi đang lơ lửng ngay giữa gầm sàn. Dưới ánh sáng quái đản ấy, tôi thấy một bóng người đang ngồi xổm, đầu cúi gằm, hai tay bới tung đống tro tàn, miệng nhai nhóp nhép thứ gì đó đỏ lòm..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/truyen-ma-dan-gian\/story_gh_4fe6316f94-ep_gh_ca32c7e325.wav"
+        },
+        {
+          "id": "ep_gh_70168bb467",
+          "storyId": "story_gh_4fe6316f94",
+          "number": 6,
+          "title": "Tập 6: Cuộc Đi Săn Trong Rừng Sâu",
+          "durationSeconds": 50,
+          "paragraphs": [
+            "Sáng hôm sau, trưởng bản quyết định lập đội đi tìm bà Mế. Đàn ông trong bản mang theo dao quắm. Đuốc tẩm dầu. Thằng Hùng và tôi cũng đi theo.",
+            "Chúng tôi lầm lũi tiến sâu vào khu rừng già phía sau bản, nơi cây cối rậm rạp che khuất cả ánh mặt trời, mặt đất phủ đầy lá mục ẩm ướt và trơn trượt, không khí lạnh lẽo đến mức hơi thở phả ra thành khói. Càng đi sâu, mùi tanh hôi của máu thịt thối rữa càng nồng nặc, quẩn quanh không tan.",
+            "Bỗng nhiên, con chó săn đi đầu sủa lên điên dại rồi cụp đuôi chạy biến. Mọi người dừng lại. Trước mặt chúng tôi là một gốc cây đa cổ thụ, rễ cây chằng chịt như những cánh tay quỷ dữ.",
+            "Dưới gốc cây... bộ váy Thái đen của bà Mế nằm vương vãi, rách nát. Bên cạnh đó là một dấu chân người khổng lồ in hằn trên bùn, hướng thẳng về phía... con đường dẫn về nhà thằng Hùng."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/truyen-ma-dan-gian\/story_gh_4fe6316f94-ep_gh_70168bb467.wav"
+        },
+        {
+          "id": "ep_gh_b5b4e20ecc",
+          "storyId": "story_gh_4fe6316f94",
+          "number": 7,
+          "title": "Tập 7: Chiếc Gương Đồng Của Thầy Mo",
+          "durationSeconds": 55,
+          "paragraphs": [
+            "Cả đoàn vội vã quay về bản. Trời đã sẩm tối. Mây đen vần vũ kéo đến. Một cơn bão rừng sắp ập xuống.",
+            "Trưởng bản cho mời thầy Mo giỏi nhất vùng tới làm lễ trừ tà, tiếng chiêng, tiếng trống vang lên trầm đục, dồn dập giữa màn sương đặc quánh, mùi hương nhang trầm cay nồng lan tỏa khắp khoảng sân rộng. Thầy Mo mặc áo chàm, tay cầm chiếc gương đồng cổ, miệng lẩm bẩm những câu thần chú cổ xưa bằng tiếng Thái nghe đầy ma mị.",
+            "Ông đi vòng quanh từng người dân trong bản, giơ chiếc gương đồng soi thẳng vào mặt họ. Ai nấy đều nín thở. Đến lượt mẹ thằng Hùng... chiếc gương đồng bỗng rung lên bần bật.",
+            "Một tiếng rít chói tai vang lên. Mặt gương nứt toác làm đôi. Mẹ thằng Hùng ngã khuỵu xuống đất, đôi mắt bà trợn ngược trắng dã, khóe miệng nhếch lên một nụ cười man rợ không phải của con người..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/truyen-ma-dan-gian\/story_gh_4fe6316f94-ep_gh_b5b4e20ecc.wav"
+        },
+        {
+          "id": "ep_gh_f87138a0fe",
+          "storyId": "story_gh_4fe6316f94",
+          "number": 8,
+          "title": "Tập 8: Sự Thật Kinh Hoàng Sau Vách Nứa",
+          "durationSeconds": 52,
+          "paragraphs": [
+            "Cả bản hỗn loạn. Tiếng hét thất thanh. Mọi người dạt ra xa. Thằng Hùng lao tới ôm chầm lấy mẹ nó, khóc nấc lên.",
+            "Thầy Mo quát lớn bảo mọi người giữ chặt bà lại, nhưng sức mạnh của người đàn bà gầy gò ấy lúc bấy giờ lớn đến kinh người, bà ta gầm gừ như một con thú dữ, hất văng cả ba người đàn ông lực lưỡng. Tôi hoảng loạn lùi lại phía sau, vô tình đụng phải vách nứa nhà thằng Hùng.",
+            "Tấm vách mục nát đổ sập xuống. Một căn buồng bí mật hiện ra. Bên trong tối om, hôi hám đến buồn nôn.",
+            "Ánh đuốc hắt vào. Tôi chết lặng. Trên nền đất lạnh lẽo... là hàng chục bộ xương động vật chất thành đống, và ở góc tường, một chiếc hũ sành lớn đang rỉ ra thứ chất lỏng đỏ thẫm. Thì ra... Phí Phông không chỉ có một mình... mà cả dòng họ nhà thằng Hùng đã giữ bí mật này suốt hàng trăm năm nay."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/truyen-ma-dan-gian\/story_gh_4fe6316f94-ep_gh_f87138a0fe.wav"
+        },
+        {
+          "id": "ep_gh_4f64e0b8d7",
+          "storyId": "story_gh_4fe6316f94",
+          "number": 9,
+          "title": "Tập 9: Đêm Huyết Nguyệt Trên Đỉnh Núi",
+          "durationSeconds": 56,
+          "paragraphs": [
+            "Tiếng sấm rền vang. Mưa trút xuống như thác đổ. Nước mưa hòa với máu trên sân tạo thành một màu đỏ rợn người.",
+            "Thằng Hùng từ từ đứng dậy, nó không còn khóc nữa, khuôn mặt nó lạnh băng, vô cảm đến đáng sợ, đôi mắt nó bắt đầu chuyển sang màu đỏ rực giống hệt thứ ánh sáng tôi đã thấy dưới gầm nhà sàn đêm nào. Nó quay sang nhìn tôi, giọng nói trầm đục, vang vọng như có hai người cùng nói một lúc.",
+            "Nó bảo... tôi là người được chọn. Lễ hiến tế đêm nay. Không thể thiếu tôi.",
+            "Tôi quay đầu bỏ chạy thục mạng. Tiếng bước chân đuổi theo. Rất nhanh. Ngay sau lưng. Tôi lao ra khỏi bản, chạy thẳng lên con dốc dẫn ra cây cầu treo cũ kỹ. Phía trước là vực thẳm. Phía sau là bầy Phí Phông đang gào rú trong màn mưa."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/truyen-ma-dan-gian\/story_gh_4fe6316f94-ep_gh_4f64e0b8d7.wav"
+        },
+        {
+          "id": "ep_gh_c3708f2287",
+          "storyId": "story_gh_4fe6316f94",
+          "number": 10,
+          "title": "Tập 10: Ánh Bình Minh Máu Và Lời Nguyền Còn Mãi",
+          "durationSeconds": 56,
+          "paragraphs": [
+            "Tôi chạy lên giữa cầu treo. Dây cầu rung lắc dữ dội. Thằng Hùng đã đuổi kịp tới đầu cầu, nụ cười quái dị vẫn treo trên môi nó.",
+            "Đúng lúc nó lao tới, bàn tay với những móng vuốt sắc nhọn chỉ cách cổ họng tôi đúng một gang tay, thì từ phía sau lưng nó, ánh lửa bùng lên dữ dội, tiếng tụng kinh vang dội của thầy Mo cùng tiếng chiêng trống át cả tiếng sấm rền. Thầy Mo đã châm lửa đốt cháy căn nhà sàn chứa chiếc hũ sành cổ, cắt đứt nguồn sống của bầy Phí Phông.",
+            "Thằng Hùng gào lên một tiếng thảm thiết. Cơ thể nó co giật. Rồi đổ gục xuống giữa làn mưa lạnh buốt.",
+            "Khi ánh bình minh ló rạng sau dãy núi đá tai mèo, tôi được người dân đưa xuống núi, mang theo nỗi ám ảnh khôn nguôi về chuyến đi định mệnh ấy. Nhưng lạ lắm... cho đến tận bây giờ, mỗi khi đêm khuya thanh vắng, tôi vẫn nghe thấy tiếng cào cửa sột soạt... và thoang thoảng đâu đây mùi máu tươi quyện trong sương lạnh."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/truyen-ma-dan-gian\/story_gh_4fe6316f94-ep_gh_c3708f2287.wav"
+        }
+      ]
+    },
     {
       "id": "story_deo_da",
       "title": "Chuyến Xe Khách Cuối Cùng Qua Đèo Đá Trắng",
