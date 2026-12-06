@@ -1,0 +1,208 @@
+{
+  "updatedAt": 1796570843016,
+  "stories": [
+    {
+      "id": "story_phong_404",
+      "title": "Căn Phòng Trọ Số 404 Khu Tập Thể Cũ",
+      "subtitle": "Những điều kỳ lạ sau 12 giờ đêm",
+      "category": "URBAN_MYSTERY",
+      "categorySlug": "do-thi-ky-bi",
+      "narrator": "Charon",
+      "listenCount": 0,
+      "badgeText": "Full",
+      "synopsis": "Giá thuê rẻ bất ngờ ở khu tập thể xây từ thập niên tám mươi khiến Hoàng dọn vào ở ngay giữa tháng cô hồn. Từ đêm đầu tiên, chiếc đồng hồ treo tường luôn đứng kim lúc 00:14 và cánh tủ gỗ cũ mở ra hành trình mười tập giải mã bí ẩn cả dãy tầng bốn.",
+      "tags": [
+        "Khu tập thể cũ",
+        "Đô thị",
+        "Tháng Bảy",
+        "Kỳ bí"
+      ],
+      "artwork": "ROOM_404",
+      "coverDrawableName": "img_cover_phong_404_1796315596387",
+      "isFeatured": false,
+      "totalDurationSeconds": 595,
+      "episodes": [
+        {
+          "id": "ep_p404_1",
+          "storyId": "story_phong_404",
+          "number": 1,
+          "title": "Tập 1: Chìa khóa rỉ sét",
+          "durationSeconds": 61,
+          "paragraphs": [
+            "Người xưa có câu... Nhà vắng người ở thì âm khí tụ, phòng đóng cửa lâu thì bóng cũ còn vương. Khu tập thể C4 nằm sâu cuối con ngõ nhỏ Hà Nội, hành lang tầng bốn quanh năm ẩm mốc chỉ có một bóng đèn vàng vọt hắt xuống cầu thang.",
+            "Căn phòng 404 nằm tận cuối dãy, cánh cửa gỗ sơn xanh đã bong tróc để lộ những vết xước mảnh như vết móng tay ở mặt trong. Bà chủ nhà trao chìa khóa ngay ngoài hành lang mà nhất quyết không bước qua bậu cửa... chỉ dặn nhỏ đừng bao giờ mở ngăn tủ trên cùng.",
+            "Đêm đầu tiên, khi phố xá đã chìm vào tĩnh mịch sau mười hai giờ, Hoàng bỗng nghe tiếng nước nhỏ từng giọt... tõm... tõm trong phòng tắm dù van khóa đã siết chặt từ chiều.",
+            "Bước ra kiểm tra, cậu chết lặng khi nhìn vào tấm gương bám hơi sương... Trên mặt kính lạnh hiện lên nét chữ viết vội bằng đầu ngón tay... Đừng ngoái lại... nó đang đứng ngay sau vai cậu đấy..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_phong_404-ep_p404_1.wav"
+        },
+        {
+          "id": "ep_p404_2",
+          "storyId": "story_phong_404",
+          "number": 2,
+          "title": "Tập 2: Tiếng bước chân trên trần nhà",
+          "durationSeconds": 60,
+          "paragraphs": [
+            "Không thể chợp mắt, Hoàng ngồi tựa lưng vào đầu giường, mắt dán chặt lên mảng trần bê tông loang lổ. Đúng không giờ mười bốn phút... tiếng bước chân nặng nề bắt đầu dậm chậm rãi ngay trên đỉnh đầu, dù bên trên tầng bốn chỉ là sân thượng bỏ hoang khóa kín.",
+            "Cùng lúc ấy, chiếc tủ gỗ lim ở góc phòng bỗng rung nhẹ, cánh cửa tự hé ra một khe tối đen. Từ trong khoảng tối nồng mùi gỗ mục... có tiếng gõ tay khẽ khàng ba nhịp... cốc... cốc... cốc... Chìa khóa... trả lại chỗ cũ cho tôi...",
+            "Hoàng lấy hết bình tĩnh bật đèn bàn rọi thẳng về phía góc tường. Khoang tủ trống rỗng chỉ đầy bụi thời gian, nhưng dưới đáy ngăn trên cùng rơi ra một cuốn sổ tay bìa sờn mép.",
+            "Trang cuối cuốn sổ viết nét chữ run rẩy của người thuê trọ năm năm trước... Hãy mở ngăn ván hai lớp phía sau tủ gỗ trước đêm thứ bảy nếu không muốn mãi nghe tiếng gõ cửa lúc không giờ mười bốn."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_phong_404-ep_p404_2.wav"
+        },
+        {
+          "id": "ep_p404_3",
+          "storyId": "story_phong_404",
+          "number": 3,
+          "title": "Tập 3: Cuốn sổ tay năm 1995",
+          "durationSeconds": 63,
+          "paragraphs": [
+            "Sáng hôm sau, Hoàng mang cuốn sổ tay xuống hỏi bác bảo vệ già ngồi uống trà ở chân cầu thang. Vừa thấy nét chữ trên bìa sổ, tay bác khựng lại làm chén nước chè sánh ra mặt bàn gỗ.",
+            "Bác kể đó là sổ ghi chép của anh Hòa, một sinh viên kiến trúc từng trọ ở phòng bốn trăm linh bốn hồi năm một chín chín lăm. Đêm mưa bão năm ấy, anh Hòa lên cơn đau tim đột ngột ngay trong phòng sau khi vừa giấu chiếc chìa khóa hòm kỷ vật của mẹ vào hốc tường phía sau tủ gỗ.",
+            "Từ sau ngày gia đình đưa anh về quê, ai đến thuê căn phòng cuối hành lang cũng gặp cảnh kim đồng hồ dừng lại đúng không giờ mười bốn, và tiếng gõ khe khẽ nhắc tìm lại món đồ còn sót. Trở lên phòng lúc chiều tà, Hoàng đưa tay gõ nhẹ vào vách hậu chiếc tủ gỗ lim... Quả nhiên bên trong phát ra tiếng rỗng bộp bộp khác hẳn gỗ đặc. Mở ra đi... ngay phía sau tấm ván mỏng ấy...",
+            "Tim đập thình thịch, Hoàng dùng mũi kéo khẽ nạy chiếc đinh rỉ sét ở góc tủ. Một tấm ván ép trượt sang bên, để lộ chiếc hộp sắt nhỏ bọc khăn mùi soa đã ngả màu vàng úa."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_phong_404-ep_p404_3.wav"
+        },
+        {
+          "id": "ep_p404_4",
+          "storyId": "story_phong_404",
+          "number": 4,
+          "title": "Tập 4: Đêm thứ bảy & Chiếc nhẫn bạc",
+          "durationSeconds": 69,
+          "paragraphs": [
+            "Bên trong chiếc hộp sắt là chiếc nhẫn bạc cũ cùng lá thư anh Hòa viết gửi mẹ nhưng chưa kịp đem ra bưu điện. Nhờ địa chỉ cũ còn lưu ở tổ dân phố, Hoàng và bác bảo vệ tìm được người em gái của anh Hòa để trao tận tay kỷ vật sau gần ba mươi năm thất lạc.",
+            "Tối thứ bảy hôm đó, Hoàng mua một bó hoa cúc vàng, đĩa quả ngọt và ba nén nhang trầm đặt trang trọng trên chiếc bàn gỗ sạch sẽ quay mặt ra cửa sổ tầng bốn. Khi đồng hồ trên tường chạm đúng không giờ mười bốn phút, cây kim giây khẽ khựng một nhịp rồi bất ngờ chạy tiếp tích tắc đều đặn.",
+            "Căn phòng 404 bỗng nhẹ hẳn đi, nhưng kỳ lạ thay... tiếng bước chân dậm đều trên trần bê tông sân thượng vẫn chưa chấm dứt. Một tiếng gõ nhẹ vang lên từ bức tường ngăn sang căn phòng 403 bên cạnh... Phòng bên cạnh... đồng hồ hành lang vẫn đứng kim rồi...",
+            "Hoàng nhìn qua khe cửa hé mở: phòng 403 đối diện đã khóa cửa cài then bằng hai ổ khóa rỉ sét suốt gần hai chục năm nay chưa từng có bóng người ra vào."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_phong_404-ep_p404_4.wav"
+        },
+        {
+          "id": "ep_p404_5",
+          "storyId": "story_phong_404",
+          "number": 5,
+          "title": "Tập 5: Ổ khóa rỉ sét bên phòng 403",
+          "durationSeconds": 62,
+          "paragraphs": [
+            "Sáng hôm sau, Hoàng đem chuyện bức tường thông gió sang hỏi bác bảo vệ và mấy cụ hàng xóm lâu năm ở tầng ba. Ai cũng lắc đầu bảo phòng 403 thuộc quyền sở hữu của một ông giáo dạy nhạc đã chuyển đi biệt tích từ lâu.",
+            "Điều đáng sợ là ban đêm khi Hoàng áp tai vào bức tường chung giữa hai phòng, cậu luôn nghe thấy tiếng dây đàn dương cầm cũ rích vang lên một nốt trầm lẻ loi... tùng... tùng... vào đúng lúc nửa đêm.",
+            "Chiều tối thứ ba, bà tổ trưởng dân phố tìm gặp Hoàng nhờ chứng kiến việc mở khóa niêm phong phòng 403 để kiểm tra đường ống nước bị rò rỉ thấm xuống trần tầng dưới. Khi thanh xà beng bẩy bung ổ khóa đồng xanh rỉ, cánh cửa vừa hé mở đã tỏa ra mùi gỗ thông ẩm trộn mùi giấy nhạc cũ... Cuối cùng cũng có người bước vào...",
+            "Giữa căn phòng trống không chỉ có một chiếc giá nhạc bằng sắt han gỉ và bản nhạc viết tay dở dang đặt cạnh ô cửa sổ bám đầy mạng nhện."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_phong_404-ep_p404_5.wav"
+        },
+        {
+          "id": "ep_p404_6",
+          "storyId": "story_phong_404",
+          "number": 6,
+          "title": "Tập 6: Bản nhạc viết dở trên khung cửa",
+          "durationSeconds": 58,
+          "paragraphs": [
+            "Hoàng nhặt bản nhạc viết tay bằng bút chì trên chiếc giá sắt, thấy góc phải ghi rõ tên bản nhạc Ru Đêm Mùa Hạ cùng chữ ký tắt của thầy giáo Hoàng Minh.",
+            "Bác bảo vệ đứng bên cạnh chợt nhớ ra: ông giáo dạy nhạc năm xưa có cô con gái nhỏ bị bệnh tim bẩm sinh, ông viết bản nhạc này định tặng sinh nhật con nhưng cô bé không qua khỏi mùa hè năm đó, nên ông lặng lẽ khóa cửa bỏ đi biệt xứ mang theo nỗi đau không thể nguôi.",
+            "Đêm ấy trong phòng 404, chiếc radio cũ của Hoàng bỗng tự động rè lên rồi phát ra tiếng đàn mộc mạc đúng giai điệu viết trên tờ giấy nhạc lúc chiều. Tiếng thì thầm thoảng qua hơi lạnh ban công... Còn thiếu bốn ô nhịp cuối... tìm chiếc hộp nhạc dưới sân thượng...",
+            "Hoàng nhìn lên mảng trần bê tông nơi tiếng bước chân từng vang vọng suốt bao đêm qua. Tất cả manh mối giờ đây đều dẫn thẳng lên cánh cửa sắt khóa chặt trên sân thượng tầng năm."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_phong_404-ep_p404_6.wav"
+        },
+        {
+          "id": "ep_p404_7",
+          "storyId": "story_phong_404",
+          "number": 7,
+          "title": "Tập 7: Bể nước bỏ hoang trên sân thượng",
+          "durationSeconds": 60,
+          "paragraphs": [
+            "Chiều hôm sau, Hoàng xin chìa khóa sân thượng từ ban quản lý khu tập thể, cùng anh thợ điện của ngõ trèo lên cầu thang sắt hẹp dẫn ra khoảng sân phơi đầy rêu xanh.",
+            "Gió chiều trên mái nhà lồng lộng, nhưng góc tường sát bể nước bê tông cũ vẫn ẩm lạnh khác thường. Ở phía dưới nắp bể dự phòng không còn sử dụng, anh thợ điện rọi đèn pin phát hiện một bọc vải bạt buộc dây dù cẩn thận.",
+            "Mở bọc vải ra là một chiếc hộp nhạc gỗ chạm hình chú chim sơn ca cùng bức ảnh một cô bé cười tươi ngồi bên phím đàn dương cầm. Vặn thử chiếc khóa cót bên hông, hộp nhạc chậm rãi vang lên bốn ô nhịp cuối cùng khớp hoàn toàn với bản nhạc dang dở ở phòng 403.",
+            "Khoảnh khắc nốt nhạc cuối vừa dứt, bóng chiều đổ dài trên mặt sân bê tông bỗng thoáng qua dáng một người đàn ông gầy gò đứng cúi đầu gần mép lan can... Nhạc đủ rồi... mang xuống đặt lại lên giá sắt phòng bên..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_phong_404-ep_p404_7.wav"
+        },
+        {
+          "id": "ep_p404_8",
+          "storyId": "story_phong_404",
+          "number": 8,
+          "title": "Tập 8: Tiếng đồng hồ hành lang điểm nhịp",
+          "durationSeconds": 53,
+          "paragraphs": [
+            "Tối thứ bảy hôm đó, trước sự chứng kiến của bà tổ trưởng và bác bảo vệ, Hoàng đặt bản nhạc Ru Đêm Mùa Hạ cùng chiếc hộp nhạc gỗ lên chiếc giá sắt trong phòng 403, thắp ba nén nhang thơm đặt trên bệ cửa sổ thoáng gió.",
+            "Hai người nhẹ nhàng khép cửa đứng đợi ngoài hành lang. Bên trong căn phòng tối om, chẳng ai động tay vào dây cót vậy mà chiếc hộp nhạc tự cất lên giai điệu trong trẻo dịu dàng suốt một lượt từ đầu đến cuối.",
+            "Khi nốt nhạc cuối tan vào đêm tĩnh mịch, chiếc đồng hồ quả lắc lớn treo ở đầu hành lang tầng bốn vốn hỏng hàng chục năm bỗng đánh một tiếng boong trầm ấm, kim giây bắt đầu nhích từng nhịp đều đặn. Con gái ngủ ngoan nhé... bố tìm đủ bản nhạc rồi...",
+            "Khói hương từ khe cửa phòng 403 tỏa ra thơm ngát rồi tan vào làn gió đêm mát rượi."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_phong_404-ep_p404_8.wav"
+        },
+        {
+          "id": "ep_p404_9",
+          "storyId": "story_phong_404",
+          "number": 9,
+          "title": "Tập 9: Buổi sáng tràn nắng cuối dãy C4",
+          "durationSeconds": 52,
+          "paragraphs": [
+            "Một tháng sau, người nhà của thầy giáo dạy nhạc từ miền Nam ra nhận lại kỷ vật và cho phép dọn dẹp phòng 403 sạch sẽ khang trang để cho một gia đình trẻ thuê ở.",
+            "Lần đầu tiên sau hơn hai mươi năm, cả hai căn phòng cuối hành lang khu tập thể C4 đều sáng đèn ấm áp mỗi buổi tối. Tiếng cười nói và mùi cơm canh buổi chiều xua tan hết vẻ u tịch lạnh lẽo bao lâu nay.",
+            "Đêm chuyển mùa, Hoàng ngồi bên bàn học phòng 404 nghe tiếng gió thu thổi qua khung cửa sổ sơn xanh. Chẳng còn tiếng nước nhỏ giọt hay tiếng bước chân trên trần nhà, chỉ có cảm giác bình yên dịu nhẹ... Cảm ơn cậu sinh viên... giữ gìn dãy nhà cũ nhé...",
+            "Hoàng mỉm cười, tắt đèn bàn đi ngủ một giấc thật sâu cho tới sáng."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_phong_404-ep_p404_9.wav"
+        },
+        {
+          "id": "ep_p404_10",
+          "storyId": "story_phong_404",
+          "number": 10,
+          "title": "Tập 10: Lời dặn cho người thuê phòng mới",
+          "durationSeconds": 57,
+          "paragraphs": [
+            "Ba năm sau khi tốt nghiệp đại học và chuyển sang chỗ ở mới gần cơ quan, Hoàng bàn giao lại chìa khóa căn phòng 404 cho một cậu sinh viên khóa dưới vừa lên thành phố nhập học.",
+            "Trước khi xuống cầu thang khu tập thể C4 lần cuối, Hoàng không dọa cậu em những chuyện ma mị rùng rợn, mà chỉ dặn thật chân thành những quy tắc ứng xử giản dị khi sống trong những khu nhà nhiều thế hệ.",
+            "Khi đi ngang chiếc đồng hồ quả lắc đầu hành lang tầng bốn vẫn đang chạy đều đặn từng giây, Hoàng thoáng thấy ánh nắng trưa rọi lên tấm biển số 404 sáng bóng... Đi qua phố cũ nhớ giữ lòng ấm áp... nhà cũ cũng có ký ức của riêng nó...",
+            "Câu chuyện căn phòng 404 khép lại trọn vẹn, nhắc chúng ta rằng phía sau những bức tường tập thể cũ kỹ giữa lòng đô thị ồn ào vẫn ẩn chứa biết bao câu chuyện nhân sinh sâu sắc cần được lắng nghe."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_phong_404-ep_p404_10.wav"
+        }
+      ]
+    }
+  ]
+}
