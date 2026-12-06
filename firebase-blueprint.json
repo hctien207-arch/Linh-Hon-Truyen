@@ -17,7 +17,20 @@
         "tags": { "type": "array", "description": "Up to 12 descriptive tags" },
         "artwork": {
           "type": "string",
-          "enum": ["HERO_BAN_MUONG", "WELL", "MOUNTAIN_PASS", "ROOM_404", "AMULET_CURSE", "RIVER_SHRINE", "HOSPITAL_DIARY"]
+          "enum": [
+            "HERO_BAN_MUONG",
+            "WELL",
+            "MOUNTAIN_PASS",
+            "ROOM_404",
+            "AMULET_CURSE",
+            "RIVER_SHRINE",
+            "HOSPITAL_DIARY",
+            "FERRY_LANTERN",
+            "MIDNIGHT_TRAIN",
+            "ELEVATOR_B2",
+            "RAINY_TEAHOUSE",
+            "HOURGLASS_WINTER"
+          ]
         },
         "coverDrawableName": { "type": "string", "description": "Optional bundled drawable resource name" },
         "featured": { "type": "boolean", "description": "Whether highlighted in featured hero banner" },

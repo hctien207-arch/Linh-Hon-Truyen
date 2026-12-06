@@ -38,7 +38,12 @@ service cloud.firestore {
         'ROOM_404',
         'AMULET_CURSE',
         'RIVER_SHRINE',
-        'HOSPITAL_DIARY'
+        'HOSPITAL_DIARY',
+        'FERRY_LANTERN',
+        'MIDNIGHT_TRAIN',
+        'ELEVATOR_B2',
+        'RAINY_TEAHOUSE',
+        'HOURGLASS_WINTER'
       ];
     }
 

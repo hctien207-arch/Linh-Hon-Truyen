@@ -78,6 +78,7 @@ class DualChannelAudioManager(
     private var tickerJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var playbackToken: Long = 0L
+    private var lastReportedProgressSec: Int = -1
 
     private var episodeVoiceSpeedMultiplier: Float = 1.0f
     private var episodeVoicePitchMultiplier: Float = 1.0f
@@ -86,6 +87,7 @@ class DualChannelAudioManager(
         cancelPlaybackJobs()
         releaseMediaPlayer()
         stopVoicePreview()
+        lastReportedProgressSec = -1
 
         val clampedStart = startPositionSec.coerceIn(0, (episode.durationSeconds - 3).coerceAtLeast(0))
         val initialPara = estimateParagraphForSeconds(episode, clampedStart, episode.durationSeconds)
@@ -822,7 +824,8 @@ class DualChannelAudioManager(
                     activeParagraphIndex = estPara,
                     activeVoiceCue = voiceCue
                 )
-                if (clampedPos % 3 == 0) {
+                if (clampedPos != lastReportedProgressSec && clampedPos % 3 == 0) {
+                    lastReportedProgressSec = clampedPos
                     onProgressUpdate(ep.id, story.id, clampedPos, durSec, false)
                 }
             }

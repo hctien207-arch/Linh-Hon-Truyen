@@ -353,4 +353,36 @@ test("Public GitHub catalog config allows signed-in users without PAT and blocks
   );
 });
 
+test("All 12 catalog ArtworkStyle values are valid and invalid artwork is rejected", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const artworks = [
+    "HERO_BAN_MUONG",
+    "WELL",
+    "MOUNTAIN_PASS",
+    "ROOM_404",
+    "AMULET_CURSE",
+    "RIVER_SHRINE",
+    "HOSPITAL_DIARY",
+    "FERRY_LANTERN",
+    "MIDNIGHT_TRAIN",
+    "ELEVATOR_B2",
+    "RAINY_TEAHOUSE",
+    "HOURGLASS_WINTER",
+  ];
+  const batch = aliceDb.batch();
+  artworks.forEach((art, idx) => {
+    batch.set(
+      aliceDb.doc(`users/${ALICE_UID}/stories/story_art_${idx}`),
+      validStoryPayload({ artwork: art, featured: idx === 0 })
+    );
+  });
+  await assertSucceeds(batch.commit());
+
+  await assertFails(
+    aliceDb
+      .doc(`users/${ALICE_UID}/stories/story_bad_art`)
+      .set(validStoryPayload({ artwork: "UNKNOWN_ARTWORK" }))
+  );
+});
+
 

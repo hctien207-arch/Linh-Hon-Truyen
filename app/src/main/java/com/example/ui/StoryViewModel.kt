@@ -1840,7 +1840,7 @@ class StoryViewModel(
             ?.positionSeconds ?: 0
 
         viewModelScope.launch {
-            repository.incrementListenCount(story.id)
+            repository.incrementListenCount(story.id, story)
             repository.recordHistory(story.id, episode.id)
         }
         audioManager.playEpisode(story, episode, savedPos)

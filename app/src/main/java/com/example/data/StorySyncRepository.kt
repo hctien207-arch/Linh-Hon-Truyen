@@ -272,8 +272,10 @@ class StorySyncRepository(
                 return Result.success(Unit)
             }
 
-            // Commit in chunks under Firestore's 500-operation limit per batch
-            val allSetAndUpdate = pendingOps.map { true to it } + updateOps.map { false to it }
+            // Commit stories before episodes in chunks under Firestore's 500-operation limit per batch
+            val storySetOps = pendingOps.filter { it.first.path.contains("/stories/") }
+            val otherSetOps = pendingOps.filterNot { it.first.path.contains("/stories/") }
+            val allSetAndUpdate = (storySetOps + otherSetOps).map { true to it } + updateOps.map { false to it }
             allSetAndUpdate.chunked(350).forEach { chunk ->
                 val batch = db.batch()
                 chunk.forEach { (isSet, pair) ->
@@ -294,18 +296,18 @@ class StorySyncRepository(
     }
 
     private fun buildSeedStoryPayload(story: Story): Map<String, Any> = mapOf(
-        "title" to story.title.take(140),
-        "subtitle" to story.subtitle.take(200),
+        "title" to story.title.trim().ifEmpty { "Truyện đêm khuya" }.take(140),
+        "subtitle" to story.subtitle.trim().take(200),
         "category" to story.category.name,
-        "narrator" to "Charon",
-        "badgeText" to story.badgeText.take(30),
-        "synopsis" to story.synopsis.take(1500),
-        "tags" to story.tags.take(12),
+        "narrator" to story.narrator.trim().ifEmpty { "Charon" }.take(60),
+        "badgeText" to story.badgeText.trim().ifEmpty { "Full" }.take(30),
+        "synopsis" to story.synopsis.trim().take(1500),
+        "tags" to story.tags.map { it.trim() }.filter { it.isNotEmpty() }.take(12),
         "artwork" to story.artwork.name,
-        "coverDrawableName" to story.coverDrawableName,
+        "coverDrawableName" to story.coverDrawableName?.take(120),
         "featured" to story.isFeatured,
-        "listenCount" to story.listenCount.coerceAtLeast(0L),
-        "totalDurationSeconds" to story.episodes.sumOf { it.durationSeconds }.toLong(),
+        "listenCount" to story.listenCount.coerceIn(0L, 100_000_000L),
+        "totalDurationSeconds" to story.episodes.sumOf { it.durationSeconds }.coerceIn(0, 86400).toLong(),
         "createdAt" to FieldValue.serverTimestamp(),
         "updatedAt" to FieldValue.serverTimestamp()
     ).filterValues { it != null }.mapValues { it.value!! }
@@ -502,19 +504,30 @@ class StorySyncRepository(
         )
     }
 
-    suspend fun incrementListenCount(storyId: String): Result<Unit> {
+    suspend fun incrementListenCount(storyId: String, fallbackStory: Story? = null): Result<Unit> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/stories/$storyId"
         return try {
             val uid = requireUserId()
             require(isValidFirestoreId(storyId)) { "Mã truyện không hợp lệ." }
             val ref = storiesCol(uid).document(storyId)
             docPath = ref.path
-            ref.update(
-                mapOf(
-                    "listenCount" to FieldValue.increment(1L),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+            val snap = ref.get().await()
+            if (snap.exists()) {
+                ref.update(
+                    mapOf(
+                        "listenCount" to FieldValue.increment(1L),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } else {
+                val seedStory = fallbackStory ?: StoryCatalog.findStory(storyId)
+                if (seedStory != null) {
+                    val payload = buildSeedStoryPayload(
+                        seedStory.copy(listenCount = (seedStory.listenCount + 1L).coerceAtMost(100_000_000L))
+                    )
+                    ref.set(payload).await()
+                }
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -537,16 +550,18 @@ class StorySyncRepository(
             require(isValidFirestoreId(storyId) && isValidFirestoreId(episodeId)) {
                 "Mã truyện hoặc tập không hợp lệ."
             }
+            val epRef = episodesCol(uid).document(episodeId)
+            val storyRef = storiesCol(uid).document(storyId)
+            docPath = epRef.path
+            if (!epRef.get().await().exists() || !storyRef.get().await().exists()) {
+                return Result.success(Unit)
+            }
             val safeDuration = actualDurationSeconds.coerceIn(1, 43200)
             val safeLabel = audioSourceLabel.trim().take(160).ifEmpty { "Giọng Charon" }
             val newTotalDuration = currentStoryEpisodes
                 .map { if (it.id == episodeId) safeDuration else it.durationSeconds }
                 .sum()
                 .coerceIn(0, 86400)
-
-            val epRef = episodesCol(uid).document(episodeId)
-            val storyRef = storiesCol(uid).document(storyId)
-            docPath = epRef.path
 
             val batch = db.batch()
             batch.update(
@@ -629,8 +644,9 @@ class StorySyncRepository(
             if (voicePitch != null) {
                 epUpdate["voicePitch"] = voicePitch.coerceIn(0.5f, 1.3f).toDouble()
             }
-            if (!audioUrl.isNullOrBlank()) {
-                epUpdate["audioUrl"] = audioUrl.trim().take(500)
+            val safeAudioUrl = audioUrl?.trim()?.take(500)?.takeIf { it.startsWith("https://") }
+            if (safeAudioUrl != null) {
+                epUpdate["audioUrl"] = safeAudioUrl
             }
 
             val batch = db.batch()
@@ -791,7 +807,8 @@ class StorySyncRepository(
                 val safePitch = epInput.voicePitch.coerceIn(0.5f, 1.3f)
                 val safeLabel = epInput.audioSourceLabel?.trim()?.take(160)?.ifEmpty { null }
                     ?: epInput.narrationEngine.label
-                val safeAudioUrl = epInput.audioUrl?.trim()?.take(500)?.ifEmpty { null }
+                val safeAudioUrl = epInput.audioUrl?.trim()?.take(500)
+                    ?.takeIf { it.startsWith("https://") }
 
                 val epRef = episodesCol(uid).document(epId)
                 val epPayload = mutableMapOf<String, Any>(
@@ -1100,34 +1117,38 @@ class StorySyncRepository(
             require(isValidFirestoreId(progress.episodeId) && isValidFirestoreId(progress.storyId))
             val ref = progressCol(uid).document(progress.episodeId)
             docPath = ref.path
-            val existing = ref.get().await()
             val pos = progress.positionSeconds.coerceIn(0, 43200).toLong()
             val dur = progress.durationSeconds.coerceIn(1, 43200).toLong()
             val playedAt = progress.lastPlayedAt.coerceAtLeast(0L)
-            if (existing.exists()) {
-                ref.update(
-                    mapOf(
-                        "positionSeconds" to pos,
-                        "durationSeconds" to dur,
-                        "completed" to progress.completed,
-                        "lastPlayedAt" to playedAt,
-                        "updatedAt" to FieldValue.serverTimestamp()
+            db.runTransaction { tx ->
+                val existing = tx.get(ref)
+                if (existing.exists()) {
+                    tx.update(
+                        ref,
+                        mapOf(
+                            "positionSeconds" to pos,
+                            "durationSeconds" to dur,
+                            "completed" to progress.completed,
+                            "lastPlayedAt" to playedAt,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
                     )
-                ).await()
-            } else {
-                ref.set(
-                    mapOf(
-                        "storyId" to progress.storyId,
-                        "episodeId" to progress.episodeId,
-                        "positionSeconds" to pos,
-                        "durationSeconds" to dur,
-                        "completed" to progress.completed,
-                        "lastPlayedAt" to playedAt,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
+                } else {
+                    tx.set(
+                        ref,
+                        mapOf(
+                            "storyId" to progress.storyId,
+                            "episodeId" to progress.episodeId,
+                            "positionSeconds" to pos,
+                            "durationSeconds" to dur,
+                            "completed" to progress.completed,
+                            "lastPlayedAt" to playedAt,
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
                     )
-                ).await()
-            }
+                }
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -1144,27 +1165,31 @@ class StorySyncRepository(
             require(isValidFirestoreId(storyId) && isValidFirestoreId(episodeId))
             val ref = historyCol(uid).document(episodeId)
             docPath = ref.path
-            val existing = ref.get().await()
             val nowMs = System.currentTimeMillis()
-            if (existing.exists()) {
-                ref.update(
-                    mapOf(
-                        "storyId" to storyId,
-                        "playedAt" to nowMs,
-                        "updatedAt" to FieldValue.serverTimestamp()
+            db.runTransaction { tx ->
+                val existing = tx.get(ref)
+                if (existing.exists()) {
+                    tx.update(
+                        ref,
+                        mapOf(
+                            "storyId" to storyId,
+                            "playedAt" to nowMs,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
                     )
-                ).await()
-            } else {
-                ref.set(
-                    mapOf(
-                        "storyId" to storyId,
-                        "episodeId" to episodeId,
-                        "playedAt" to nowMs,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
+                } else {
+                    tx.set(
+                        ref,
+                        mapOf(
+                            "storyId" to storyId,
+                            "episodeId" to episodeId,
+                            "playedAt" to nowMs,
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
                     )
-                ).await()
-            }
+                }
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
