@@ -1,6 +1,209 @@
 {
-  "updatedAt": 1796570843016,
+  "updatedAt": 1796577638034,
   "stories": [
+    {
+      "id": "story_deo_da",
+      "title": "Chuyến Xe Khách Cuối Cùng Qua Đèo Đá Trắng",
+      "subtitle": "Ghi chép từ tài xế đường dài Tây Bắc",
+      "category": "TRUE_SPIRITUAL",
+      "categorySlug": "tam-linh-co-that",
+      "narrator": "Fenrir",
+      "listenCount": 0,
+      "badgeText": "Full",
+      "synopsis": "Mười một giờ đêm cuối đông, chuyến xe khách chạy tuyến miền núi rẽ vào khúc cua tay áo trên Đèo Đá Trắng. Khi ánh đèn pha vàng vọt quét qua cột mốc cây số bốn mươi tám, hành trình mười đêm giải mã lời báo nguy của ba vị khách áo mưa chính thức bắt đầu.",
+      "tags": [
+        "Đèo núi",
+        "Xe đêm",
+        "Chuyện thật",
+        "Miếu ven đường"
+      ],
+      "artwork": "MOUNTAIN_PASS",
+      "coverDrawableName": "img_cover_deo_da_1796315595112",
+      "isFeatured": false,
+      "totalDurationSeconds": 613,
+      "episodes": [
+        {
+          "id": "ep_dd_1",
+          "storyId": "story_deo_da",
+          "number": 1,
+          "title": "Tập 1: Ba vị khách ở cột mốc 48",
+          "durationSeconds": 73,
+          "paragraphs": [
+            "Dân chạy xe đường dài vẫn truyền tai nhau... Qua đèo lúc nửa đêm thấy miếu đá thì bóp một hồi còi nhẹ, thấy người vẫy ở khúc cua vắng thì nhìn kỹ bóng dưới chân. Đêm ấy sương trên Đèo Đá Trắng đặc quánh như sữa, tầm nhìn trước mũi xe chỉ còn vài bước.",
+            "Anh Hùng đã có mười lăm năm cầm lái, thuộc từng con dốc đá vôi. Khi xe vừa vượt qua ngôi miếu nhỏ lợp ngói rêu bên vách núi, ánh đèn pha bỗng quét trúng ba bóng người đứng sát mép đường... Cả ba đội nón lá sụp xuống che kín mặt, áo tơi ướt sũng dù trời hoàn toàn tạnh ráo.",
+            "Phụ xe kéo cửa gọi với ra, họ chẳng nói một lời nào mà lặng lẽ bước lên ngồi kín hàng ghế cuối cùng. Không ai đưa tiền vé, chỉ có một luồng khí lạnh ngắt như sương hầm lan dọc lối đi lên tận buồng lái.",
+            "Anh Hùng liếc mắt lên gương chiếu hậu trong xe... Tim anh bỗng thắt lại. Mặt kính phản chiếu hàng ghế cuối trống trơn không một bóng người, chỉ có ba vũng nước đọng trên sàn gỗ đang nhỏ giọt tí tách... Chạy chậm lại thôi bác tài... phía trước tối lắm..."
+          ],
+          "audioSourceLabel": "Giọng Fenrir • Gemini TTS",
+          "narrationEngine": "GEMINI_FENRIR",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_deo_da-ep_dd_1.wav"
+        },
+        {
+          "id": "ep_dd_2",
+          "storyId": "story_deo_da",
+          "number": 2,
+          "title": "Tập 2: Khúc cua vực thẳm",
+          "durationSeconds": 56,
+          "paragraphs": [
+            "Cố nén nhịp tim đập dồn, anh Hùng giảm số thấp, cho xe bò chậm rãi chưa đầy hai mươi cây số một giờ và thầm niệm bài chú bình an sư thầy ở chùa quê từng dặn.",
+            "Bất chợt, hơi lạnh phả ngay sau gáy anh cùng giọng nói khàn đặc như vọng từ vách đá... Dừng lại ngay... phía trước sạt núi rồi... Anh Hùng giật mình đạp phanh gấp. Bánh xe rít dài trên mặt đường ẩm sương rồi khựng lại ngay sát mép vực.",
+            "Chỉ vài nhịp thở sau, một khối đá trắng khổng lồ từ trên đỉnh vách ầm ầm đổ sập xuống chắn ngang lòng đường, ngay trước đầu xe chưa đầy ba sải tay. Cả khoang xe lặng phắc trong mùi đất đá mới vỡ.",
+            "Khi anh Hùng quay đầu lại định cất lời cảm tạ, hàng ghế cuối đã khô ráo tự lúc nào, cửa xe vẫn đóng chặt, chỉ còn ba nén hương chưa châm đặt ngay ngắn trên ghế gỗ."
+          ],
+          "audioSourceLabel": "Giọng Fenrir • Gemini TTS",
+          "narrationEngine": "GEMINI_FENRIR",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_deo_da-ep_dd_2.wav"
+        },
+        {
+          "id": "ep_dd_3",
+          "storyId": "story_deo_da",
+          "number": 3,
+          "title": "Tập 3: Ngôi miếu đá bên sườn sương",
+          "durationSeconds": 71,
+          "paragraphs": [
+            "Sáng hôm sau khi máy xúc thông được đoạn đường sạt lở, anh Hùng giữ lại ba nén hương kỳ lạ ấy và quay ngược trở lại cột mốc bốn mươi tám giữa trưa nắng hanh.",
+            "Ngôi miếu đá nằm khuất sau bụi lau trắng, bên cạnh là căn chòi nhỏ của bác Tư coi đường đã ngoài bảy mươi tuổi. Nhìn thấy ba nén hương trên tay anh Hùng, bác Tư bỗng lặng đi một lúc lâu trước khi mời anh chén nước chè xanh đặc quánh.",
+            "Bác kể rằng hơn hai chục năm trước, ngay tại khúc cua này từng có một chuyến xe chở ba người thợ mỏ gặp nạn lở đá trong đêm mưa gió. Người ta dựng miếu đá thờ chung, nhưng lâu rồi ít khách qua lại thắp nhang, chỉ những tài xế chạy tuyến muộn mới hay thấy họ đứng ven đường vẫy tay báo nguy.",
+            "Đứng trước bát hương lạnh, anh Hùng châm lửa thắp ba nén nhang vừa nhận từ đêm qua. Giữa trưa vắng không một gợn gió, làn khói trắng bỗng uốn lượn quanh cột mốc bốn mươi tám như có người đang đứng nhận lễ... Đường đèo còn dốc... bác tài đi giữ tay lái cho vững..."
+          ],
+          "audioSourceLabel": "Giọng Fenrir • Gemini TTS",
+          "narrationEngine": "GEMINI_FENRIR",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_deo_da-ep_dd_3.wav"
+        },
+        {
+          "id": "ep_dd_4",
+          "storyId": "story_deo_da",
+          "number": 4,
+          "title": "Tập 4: Ba nén nhang lúc giao thừa",
+          "durationSeconds": 65,
+          "paragraphs": [
+            "Từ đêm thoát nạn ấy, hễ chạy tuyến Đèo Đá Trắng, dù vội đến đâu anh Hùng cũng dừng lại bên miếu đá vài phút để đặt thẻ hương và chai nước suối sạch.",
+            "Đêm giao thừa năm đó, chuyến xe cuối năm chở toàn công nhân về quê ăn Tết gặp trận sương mù dày đặc nhất suốt mười năm qua. Đèn pha vàng vọt chỉ chiếu sáng được vài thước, cả xe ai nấy đều nín thở nhìn ra khoảng trắng xóa bên ngoài mép vực.",
+            "Khi xe vừa qua cột mốc bốn mươi tám, anh Hùng thoáng thấy phía trước mũi xe có ba đốm lửa nhỏ màu hổ phách trôi là là sát mặt đường nhựa... dẫn đường từng mét qua ba khúc cua tay áo hiểm trở nhất. Qua khúc cua này là tới chân đèo rồi... nhưng dưới khe đá vẫn còn một chiếc cặp lồng cũ...",
+            "Đưa hết hành khách về chân đèo đón giao thừa an toàn, anh Hùng cứ day dứt mãi về câu nói bỏ lửng bên tai. Anh tự nhủ sang đầu xuân sẽ quay lại sườn đèo cùng bác Tư tìm hiểu thân nhân của ba người thợ mỏ năm xưa."
+          ],
+          "audioSourceLabel": "Giọng Fenrir • Gemini TTS",
+          "narrationEngine": "GEMINI_FENRIR",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_deo_da-ep_dd_4.wav"
+        },
+        {
+          "id": "ep_dd_5",
+          "storyId": "story_deo_da",
+          "number": 5,
+          "title": "Tập 5: Chiếc cặp lồng nhôm dưới chân cột mốc",
+          "durationSeconds": 60,
+          "paragraphs": [
+            "Mùng bốn Tết, nắng xuân hửng ấm trên sườn núi Đá Trắng. Anh Hùng mua lễ bánh chưng xanh và hoa cúc vàng quay lại chòi bác Tư để cùng dọn dẹp bụi lau quanh ngôi miếu cổ.",
+            "Khi cắt bớt bụi cỏ lau rậm rạp ngay phía sau chân cột mốc bốn mươi tám, lưỡi dao của anh Hùng bỗng chạm vào một vật kim loại cứng vùi nửa phần dưới lớp đất mùn. Đó là một chiếc cặp lồng nhôm bộ đội đã móp méo, trên nắp khắc mờ ba cái tên viết tắt và một địa chỉ xóm nhỏ ở vùng đồng bằng Phú Thọ.",
+            "Bác Tư cầm chiếc cặp lồng mà tay run bần bật. Năm xưa đội cứu hộ tìm mãi không thấy tư trang của ba người thợ mỏ trẻ tuổi đi làm xa quê, hóa ra nó nằm lặng lẽ suốt hai mươi năm ngay phía sau nền miếu đá.",
+            "Ngay lúc hai người lau sạch lớp đất bám trên nắp nhôm, tiếng gió qua hẻm núi bỗng thổi vi vút thành âm thanh rõ mồn một... Mẹ em vẫn còn ở quê... mang về giúp em với bác tài..."
+          ],
+          "audioSourceLabel": "Giọng Fenrir • Gemini TTS",
+          "narrationEngine": "GEMINI_FENRIR",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_deo_da-ep_dd_5.wav"
+        },
+        {
+          "id": "ep_dd_6",
+          "storyId": "story_deo_da",
+          "number": 6,
+          "title": "Tập 6: Chuyến xe tìm về quê cũ Phú Thọ",
+          "durationSeconds": 55,
+          "paragraphs": [
+            "Cuối tuần xin nghỉ phiên chạy tuyến, anh Hùng ôm chiếc cặp lồng nhôm cùng ba tập ảnh chụp ngôi miếu Đèo Đá Trắng bắt xe về vùng trung du Phú Thọ.",
+            "Tìm đến căn nhà cấp bốn nằm nép dưới rặng xoan tím bên bờ sông Lô, anh Hùng gặp bà Quýt, năm nay đã ngoài bảy mươi, là mẹ của anh Minh — người thợ trẻ nhất trong nhóm ba anh em gặp nạn năm xưa.",
+            "Nghe anh Hùng kể chuyện, bà Quýt ôm chặt chiếc cặp lồng nhôm vào ngực mà khóc nấc. Hồi đó nhà nghèo, đường đèo sạt lở liên miên nên gia đình chỉ làm lễ vọng từ xa chứ chưa một lần có điều kiện lên tận cột mốc bốn mươi tám thắp cho con nén nhang.",
+            "Đêm ấy nghỉ lại nhà người quen ở thị xã, anh Hùng nằm mơ thấy ba người thợ mỏ mặc quần áo bảo hộ sạch sẽ đứng cười hiền hậu bên bến xe... Đường lên đèo xa lắm... hẹn ngày tạnh ráo đưa các cụ lên thăm anh em cháu một lần..."
+          ],
+          "audioSourceLabel": "Giọng Fenrir • Gemini TTS",
+          "narrationEngine": "GEMINI_FENRIR",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_deo_da-ep_dd_6.wav"
+        },
+        {
+          "id": "ep_dd_7",
+          "storyId": "story_deo_da",
+          "number": 7,
+          "title": "Tập 7: Đêm sương mù trước ngày khởi hành",
+          "durationSeconds": 65,
+          "paragraphs": [
+            "Một tháng sau, anh Hùng gom góp cùng hội anh em lái xe tuyến Tây Bắc thuê một chiếc xe mười sáu chỗ êm ái để đưa thân nhân của cả ba người thợ mỏ lên Đèo Đá Trắng làm lễ cầu siêu.",
+            "Tối trước ngày khởi hành, đài báo không khí lạnh tràn về gây mưa phùn dày đặc trên toàn tuyến đèo. Anh Hùng trằn trọc cả đêm trong phòng trực bến xe vì lo các cụ già say xe và đường đèo trơn trượt nguy hiểm.",
+            "Gần hai giờ sáng, ngoài sân bến xe lất phất mưa bụi, kính cửa phòng trực bỗng có ba tiếng gõ rất khẽ... cốc... cốc... cốc. Khi anh Hùng kéo rèm nhìn ra, sân bến vắng ngắt chẳng có ai, chỉ thấy vệt sương mờ trên kính xe đọng lại dòng hơi lạnh... Sáng mai trời sẽ hửng nắng... cứ yên tâm chạy đi bác tài...",
+            "Lạ thay, đúng sáu giờ sáng hôm sau mưa tạnh hẳn, tầng mây xám dạt sang hai bên để lộ dải nắng nhẹ trải dài suốt cung đường lên dốc."
+          ],
+          "audioSourceLabel": "Giọng Fenrir • Gemini TTS",
+          "narrationEngine": "GEMINI_FENRIR",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_deo_da-ep_dd_7.wav"
+        },
+        {
+          "id": "ep_dd_8",
+          "storyId": "story_deo_da",
+          "number": 8,
+          "title": "Tập 8: Bát hương mới bên cột mốc 48",
+          "durationSeconds": 58,
+          "paragraphs": [
+            "Mười giờ sáng, chiếc xe dừng êm ru bên khoảng đất rộng cạnh cột mốc bốn mươi tám. Anh em lái xe đã cùng bác Tư coi đường xây lại bệ đá chắc chắn và lợp mái ngói đỏ mới cho ngôi miếu nhỏ.",
+            "Khi ba gia đình cùng quỳ trước ngôi miếu, thắp những nén hương trầm ấm áp và đặt chiếc cặp lồng nhôm lên án thờ, cả đoạn đèo lộng gió bỗng lặng đi một cách kỳ diệu.",
+            "Khói nhang tỏa ra thơm ngát cả một khoảng sườn núi đá vôi, quyện quanh ba bức di ảnh mới đặt ngay ngắn. Giữa tiếng khấn thầm thì hòa tiếng gió thông reo... ai nấy đều cảm thấy một luồng khí ấm dịu chạy dọc sống lưng... Gặp đủ người thân rồi... cảm ơn anh em lái xe nhiều lắm...",
+            "Một chú chim sơn ca nhỏ từ đâu sà xuống đậu trên nóc miếu đá, hót lên ba tiếng trong trẻo trước khi vút bay lên bầu trời xanh ngắt."
+          ],
+          "audioSourceLabel": "Giọng Fenrir • Gemini TTS",
+          "narrationEngine": "GEMINI_FENRIR",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_deo_da-ep_dd_8.wav"
+        },
+        {
+          "id": "ep_dd_9",
+          "storyId": "story_deo_da",
+          "number": 9,
+          "title": "Tập 9: Đèn đường sáng suốt khúc cua tay áo",
+          "durationSeconds": 56,
+          "paragraphs": [
+            "Từ sau lễ cầu siêu mùa xuân năm ấy, cả hội lái xe đường dài đều coi miếu Đèo Đá Trắng là điểm dừng chân linh thiêng không thể thiếu mỗi chuyến đi về.",
+            "Nhờ sự đóng góp của các nhà xe và chính quyền địa phương, dọc đoạn cua tay áo quanh cột mốc bốn mươi tám được lắp thêm hai cột đèn năng lượng mặt trời và gương cầu lồi cỡ lớn để tránh sương mù.",
+            "Đêm cuối thu năm sau, anh Hùng vẫn chạy chuyến muộn qua đèo giữa cơn mưa rào bất chợt. Khi nhìn qua gương chiếu hậu, anh chẳng còn thấy bóng người ướt sũng ngồi hàng ghế cuối nữa... mà chỉ thấy ánh đèn trước miếu đá hắt sáng dịu dàng qua màn mưa... Vững tay lái nhé người anh em... đường phía trước quang đãng rồi...",
+            "Anh Hùng khẽ mỉm cười gật đầu, bấm nhẹ một hồi còi dài chào ngôi miếu nhỏ rồi cho xe bon bon đổ dốc."
+          ],
+          "audioSourceLabel": "Giọng Fenrir • Gemini TTS",
+          "narrationEngine": "GEMINI_FENRIR",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_deo_da-ep_dd_9.wav"
+        },
+        {
+          "id": "ep_dd_10",
+          "storyId": "story_deo_da",
+          "number": 10,
+          "title": "Tập 10: Chuyến xe bình an qua Đèo Đá Trắng",
+          "durationSeconds": 54,
+          "paragraphs": [
+            "Nhiều năm trôi qua, anh Hùng nay đã trở thành tài xế kỳ cựu nhất bến xe tỉnh, luôn truyền dạy cho lớp lái mới từng quy tắc an toàn và lòng tôn kính mỗi khi chạy xe qua cung đèo Tây Bắc.",
+            "Những câu chuyện về ba vị khách mặc áo mưa ở cột mốc bốn mươi tám vẫn được anh kể chậm rãi trong những đêm trực bến mưa rơi, không phải để dọa nạt ai mà để nhắc nhau lái xe cẩn trọng và sống có trước có sau.",
+            "Gió đêm trên Đèo Đá Trắng vẫn thổi rì rào qua những vách đá trắng xóa sương mù... Qua đèo nhớ giảm ga... giữ lòng bình an trên vạn dặm đường xa...",
+            "Chuyến xe khách cuối cùng lại tiếp tục lăn bánh vào màn đêm êm ả, mang theo niềm tin ấm áp rằng giữa chốn núi non hiểm trở luôn có những ân tình thầm lặng dõi theo bình an cho mỗi người lữ khách."
+          ],
+          "audioSourceLabel": "Giọng Fenrir • Gemini TTS",
+          "narrationEngine": "GEMINI_FENRIR",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_deo_da-ep_dd_10.wav"
+        }
+      ]
+    },
     {
       "id": "story_phong_404",
       "title": "Căn Phòng Trọ Số 404 Khu Tập Thể Cũ",
