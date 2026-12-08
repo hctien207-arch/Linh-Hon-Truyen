@@ -1,6 +1,209 @@
 {
-  "updatedAt": 1796703623636,
+  "updatedAt": 1796704468458,
   "stories": [
+    {
+      "id": "story_ban_muong",
+      "title": "Đêm Trắng Ở Bản Mường",
+      "subtitle": "Truyện tâm linh đặc sắc tuần này",
+      "category": "TRUE_SPIRITUAL",
+      "categorySlug": "tam-linh-co-that",
+      "narrator": "Kore",
+      "listenCount": 0,
+      "badgeText": "Full",
+      "synopsis": "Chuyến khảo sát rừng đầu nguồn đưa Minh dừng chân tại một bản Mường hẻo lánh dưới chân núi đá vôi. Đêm rằm tháng Bảy sương phủ trắng xóa, cả bản đóng kín cửa từ chập tối, kéo Minh vào hành trình mười đêm giải mã bí ẩn bên gốc gạo đầu nguồn.",
+      "tags": [
+        "Bắc Bộ",
+        "Nhà sàn",
+        "Sương núi",
+        "Kể lại có thật"
+      ],
+      "artwork": "HERO_BAN_MUONG",
+      "coverDrawableName": "img_hero_ban_muong_1796315578030",
+      "isFeatured": true,
+      "totalDurationSeconds": 599,
+      "episodes": [
+        {
+          "id": "ep_bm_1",
+          "storyId": "story_ban_muong",
+          "number": 1,
+          "title": "Tập 1: Ánh đèn dầu bên dốc đá",
+          "durationSeconds": 65,
+          "paragraphs": [
+            "Người vùng cao vẫn dặn nhau... Đi đêm chớ ngoái đầu, nghe gọi tên chớ vội thưa. Câu dặn ấy, Minh chỉ thật sự thấm thía vào đêm sương trắng phủ kín con dốc dẫn vào bản Mường.",
+            "Chập tối hôm ấy, sương từ khe núi tràn xuống nhanh như một tấm màn lạnh... Nuốt chửng lấy gốc gạo cổ thụ đầu bản, nơi ba nén hương tàn vừa rụng xuống tảng đá rêu phong. Chiếc xe máy bỗng khựng lại, tắt lịm giữa tiếng gió rít qua kẽ lá.",
+            "Già làng hé cánh cửa gỗ lim, vội vã kéo Minh vào gian nhà sàn nồng mùi khói bếp. Ngọn đèn dầu lạc leo lét hắt bóng người dài ngoằng lên vách nứa. Cụ đặt lên bậu cửa một nắm lá ngải khô, giọng hạ xuống thật khẽ... Đêm nay rằm tháng Bảy, có nghe tiếng ai gọi ngoài cầu thang cũng tuyệt đối không được mở liếp.",
+            "Quá giờ Tý, than hồng trong bếp đã phủ lớp tro xám. Ngoài hiên bỗng vang lên tiếng bước chân trần... lộp bộp từng bậc một lên cầu thang gỗ. Một giọng nói quen thuộc đến nghẹt thở cất lên sát khe cửa... Minh ơi... mở cửa cho mẹ vào trú sương với con..."
+          ],
+          "audioSourceLabel": "Giọng Kore • Gemini TTS",
+          "narrationEngine": "GEMINI_KORE",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_ban_muong-ep_bm_1.wav"
+        },
+        {
+          "id": "ep_bm_2",
+          "storyId": "story_ban_muong",
+          "number": 2,
+          "title": "Tập 2: Bóng người trên mái ngói âm dương",
+          "durationSeconds": 68,
+          "paragraphs": [
+            "Minh nín thở, hai bàn tay nắm chặt mép chiếu cói lạnh toát. Tiếng gọi ngoài hiên không dừng lại... mà chuyển thành ba tiếng gõ đều đặn lên tấm ván gỗ. Qua khe hở nhỏ, mùi hoa đại trắng nồng nặc len vào tận góc bếp.",
+            "Già làng lặng lẽ rút chiếc vòng bạc chạm trổ hoa văn cổ đặt vào lòng bàn tay Minh, ra hiệu giữ im lặng tuyệt đối. Bên trên mái lá cọ, chợt có tiếng sột soạt... như có ai đang trườn chậm rãi qua từng lớp ngói ẩm sương.",
+            "Ánh trăng đục xuyên qua ô cửa sổ nhỏ, hắt xuống sàn nứa một vệt sáng mờ. Giữa vệt sáng ấy... hiện rõ cái bóng tóc xõa dài chấm gót đang cúi gập đầu nhìn ngược vào trong gian nhà. Sao con không thưa... mẹ đứng ngoài này lạnh lắm...",
+            "Mãi đến khi tiếng chuông đồng từ ngôi miếu đầu bản ngân vang ba hồi lúc gà gáy canh năm, cái bóng mới tan vào màn sương trắng. Sáng ra, trên bậc thang gỗ chỉ còn những dấu chân bùn non ướt lạnh hướng thẳng ra gốc gạo già đầu bản."
+          ],
+          "audioSourceLabel": "Giọng Kore • Gemini TTS",
+          "narrationEngine": "GEMINI_KORE",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_ban_muong-ep_bm_2.wav"
+        },
+        {
+          "id": "ep_bm_3",
+          "storyId": "story_ban_muong",
+          "number": 3,
+          "title": "Tập 3: Ngôi miếu cổ dưới gốc gạo",
+          "durationSeconds": 70,
+          "paragraphs": [
+            "Ban ngày bản Mường yên ả đến lạ, nhưng không một người dân nào dám đặt chân lại gần gốc gạo cổ thụ cuối con dốc đá. Dưới gốc cây sần sùi nấp một ngôi miếu đá rêu phong nhỏ bằng bàn thờ gia tiên, bát hương đầy tro trắng lạnh.",
+            "Già làng dẫn Minh ra tận bậc đá ngoài ngõ, chỉ tay về phía khe suối mù sương mà kể lại chuyện hai mươi năm trước... Khi trận lũ ống cuốn trôi cây cầu gỗ, có người phụ nữ băng rừng đi tìm con trai lạc lối rồi mất tích ngay dưới tán cây gạo ấy.",
+            "Từ độ đó, cứ đến đêm rằm tháng Bảy sương xuống dày đặc, vong linh lạc đường lại men theo lối mòn vào bản... mượn chính giọng nói của người thân để gọi kẻ yếu bóng vía mở cửa. Già làng chắp tay khấn khẽ... Lệ bản giữ yên được hai chục năm, nhưng đêm qua xe của Minh chết máy ngay miếu đá, chứng tỏ người lạ đã vô tình đánh động lối đi.",
+            "Chiều muộn, mây xám lại sà xuống thấp ngang mái nhà sàn. Khi Minh cúi xuống dắt xe kiểm tra bugi, cậu sững người nhìn thấy trên chắn bùn sau dính chặt một mảnh vải chàm ướt sũng... Ngay lúc đó, gió từ khe núi thổi quẩn lên mang theo tiếng ru khe khẽ... Đêm nay... đường về còn xa lắm..."
+          ],
+          "audioSourceLabel": "Giọng Kore • Gemini TTS",
+          "narrationEngine": "GEMINI_KORE",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_ban_muong-ep_bm_3.wav"
+        },
+        {
+          "id": "ep_bm_4",
+          "storyId": "story_ban_muong",
+          "number": 4,
+          "title": "Tập 4: Lễ tạ sơn thần & Dấu chân bùn non",
+          "durationSeconds": 66,
+          "paragraphs": [
+            "Không thể rời bản khi trời đã sập tối, già làng chuẩn bị một mâm lễ mộc mạc gồm xôi nếp nương, nước suối đầu nguồn và ba nén nhang trầm đặt ngay nơi đầu cầu thang gỗ. Cụ dặn Minh quỳ xuống vái ba lạy hướng về phía gốc gạo, thành tâm xin phép tá túc qua đêm.",
+            "Khói nhang vừa bốc lên đã cuộn tròn thành một cột mảnh đứng thẳng giữa gió đêm, không hề tạt sang hai bên. Trong gian nhà sàn tối om không ánh điện, hai ông cháu ngồi lặng bên bếp tro nghe tiếng côn trùng rả rích bỗng dưng im bặt vào đúng nửa đêm.",
+            "Ngoài sân đất ẩm, tiếng bước chân trần lại vang lên một lượt... nhưng lần này không leo lên cầu thang. Bóng áo chàm dừng lại trước mâm lễ dưới hiên, khẽ cúi đầu rồi cất tiếng thở dài nhẹ như làn khói... Phải đường rồi... nhưng thằng nhỏ vẫn đang đợi dưới khe cầu gãy...",
+            "Bình minh ló dạng sau dãy núi đá vôi, sương tan sạch để lộ một chiếc chuông đồng nhỏ xíu mắc trên mảnh vải chàm ở chắn bùn xe. Già làng nhìn thấy mà biến sắc: đó là chiếc chuông đeo cổ của đứa trẻ mất tích hai mươi năm trước."
+          ],
+          "audioSourceLabel": "Giọng Kore • Gemini TTS",
+          "narrationEngine": "GEMINI_KORE",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_ban_muong-ep_bm_4.wav"
+        },
+        {
+          "id": "ep_bm_5",
+          "storyId": "story_ban_muong",
+          "number": 5,
+          "title": "Tập 5: Chiếc chuông đồng bên khe cầu gãy",
+          "durationSeconds": 54,
+          "paragraphs": [
+            "Già làng run rẩy nâng chiếc chuông đồng xanh rỉ trên tay, nước mắt chợt nhòe đi sau hàng mi trắng. Năm trận lũ ống ấy, người ta chỉ tìm thấy thi thể người mẹ dưới gốc gạo chứ không tìm được cậu bé bảy tuổi mang chiếc chuông đồng đeo cổ.",
+            "Chính vì mẹ con chia lìa âm dương suốt hai mươi năm nên vong linh người mẹ mới mãi quanh quẩn nơi đầu bản không chịu siêu thoát. Chiếc chuông mắc vào bánh xe của Minh chính là tín vật dẫn đường.",
+            "Chiều hôm ấy, Minh cùng già làng và hai trai tráng khỏe mạnh men theo khe suối ngược vào vùng rừng rậm tìm dấu tích cây cầu gỗ bị lũ cuốn xưa. Càng vào sâu, không khí càng lạnh buốt như bước vào hầm đá. Trong tiếng suối chảy rì rầm bỗng xen lẫn tiếng chuông leng keng khe khẽ... Ở đây này... dưới gốc cây đổ...",
+            "Bốn người dừng bước trước một thân gỗ nghiến mục khổng lồ nằm vắt ngang tảng đá rêu, nơi khe nước tụ lại thành một vũng sâu xanh thẫm."
+          ],
+          "audioSourceLabel": "Giọng Kore • Gemini TTS",
+          "narrationEngine": "GEMINI_KORE",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_ban_muong-ep_bm_5.wav"
+        },
+        {
+          "id": "ep_bm_6",
+          "storyId": "story_ban_muong",
+          "number": 6,
+          "title": "Tập 6: Tiếng khóc trẻ thơ dưới khe đá",
+          "durationSeconds": 64,
+          "paragraphs": [
+            "Mây đen bất ngờ kéo kín bầu trời thung lũng dù đồng hồ mới chỉ bốn giờ chiều. Già làng thắp ba nén nhang cắm lên tảng đá phẳng bên vũng nước sâu, lầm rầm khấn xin sơn thần mở mắt chỉ đường.",
+            "Khi những thanh niên dùng sào tre thăm dò bên dưới phần rễ cây nghiến mục, đầu sào bỗng chạm phải một hốc đá hẹp bị sỏi cuội lấp gần kín miệng.",
+            "Ngay lúc sỏi đá được gạt sang một bên, tiếng gió luồn qua khe núi bỗng hóa thành tiếng trẻ con thút thít gọi mẹ thật nhỏ, nghe đến thắt lòng. Cả bốn người đứng lặng chết trân khi thấy bên trong hốc đá còn sót lại mảnh áo chàm nhỏ xíu cùng chiếc vòng bạc giống hệt chiếc vòng của già làng... Mẹ ơi... con ở dưới này lâu quá rồi...",
+            "Đêm ấy cả bản Mường thức trắng bên bếp lửa hồng, lặng lẽ chuẩn bị tấm vải trắng sạch và quan tài gỗ pơ-mu nhỏ để rước cậu bé về an táng bên cạnh phần mộ người mẹ trên đồi cao."
+          ],
+          "audioSourceLabel": "Giọng Kore • Gemini TTS",
+          "narrationEngine": "GEMINI_KORE",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_ban_muong-ep_bm_6.wav"
+        },
+        {
+          "id": "ep_bm_7",
+          "storyId": "story_ban_muong",
+          "number": 7,
+          "title": "Tập 7: Đêm cầu siêu giữa sương mù Tây Bắc",
+          "durationSeconds": 54,
+          "paragraphs": [
+            "Tối hôm sau, dân bản tập trung tại ngôi miếu đá dưới gốc gạo cổ thụ. Mấy chục ngọn đuốc nứa bập bùng soi sáng cả khoảng sân đất ẩm ướt giữa màn sương trắng dày đặc.",
+            "Thầy cúng người Mường gõ nhịp chiêng đồng trầm đục suốt ba canh, đọc bài tiễn linh dẫn đường cho mẹ con người xấu số tìm thấy nhau giữa cõi mịt mùng. Minh ngồi giữ chiếc chuông đồng nhỏ trên hai tay, lắng nghe từng nhịp chiêng vang vọng dội vào vách núi đá vôi.",
+            "Đúng nửa đêm, màn sương quanh gốc gạo bỗng tách ra làm hai luồng lặng lẽ. Trong ánh đuốc chập chờn, mọi người đều thấy thấp thoáng dáng một người phụ nữ áo chàm dắt tay một cậu bé đi chậm rãi qua trước miếu đá... Mẹ tìm thấy con rồi... đừng lạnh nữa con nhé...",
+            "Chiếc chuông đồng trên tay Minh bỗng rung nhẹ một tiếng thanh thoát rồi im hẳn, tỏa ra hơi ấm dịu nhẹ lạ thường."
+          ],
+          "audioSourceLabel": "Giọng Kore • Gemini TTS",
+          "narrationEngine": "GEMINI_KORE",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_ban_muong-ep_bm_7.wav"
+        },
+        {
+          "id": "ep_bm_8",
+          "storyId": "story_ban_muong",
+          "number": 8,
+          "title": "Tập 8: Ngôi mộ đôi trên sườn đồi cỏ lau",
+          "durationSeconds": 50,
+          "paragraphs": [
+            "Sáng hôm sau trời tạnh ráo lạ thường, nắng vàng trải mượt trên những sườn đồi cỏ lau trắng muốt. Dân bản cùng Minh đưa chiếc hòm gỗ pơ-mu lên an táng trang trọng ngay bên cạnh phần mộ người mẹ hướng mặt ra thung lũng bình yên.",
+            "Khi nấm đất mới được đắp tròn trịa và bó hoa dại được đặt ngay ngắn trước bia đá, một đàn bướm trắng không biết từ đâu bay về đậu kín quanh cụm cỏ lau xanh mướt.",
+            "Lúc hạ sơn trở về nhà sàn, Minh đi sau cùng bỗng cảm thấy có bàn tay mát lạnh khẽ chạm nhẹ vào vai mình như lời chào tạm biệt... Cảm ơn chú bộ đội khảo sát... đường rừng từ nay quang rồi...",
+            "Quay lại chỉ thấy vạt cỏ lau đung đưa nhẹ dưới nắng mai, lòng Minh bỗng thấy nhẹ nhõm đến lạ sau bao ngày căng thẳng."
+          ],
+          "audioSourceLabel": "Giọng Kore • Gemini TTS",
+          "narrationEngine": "GEMINI_KORE",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_ban_muong-ep_bm_8.wav"
+        },
+        {
+          "id": "ep_bm_9",
+          "storyId": "story_ban_muong",
+          "number": 9,
+          "title": "Tập 9: Lời tạm biệt bên bếp lửa nhà sàn",
+          "durationSeconds": 56,
+          "paragraphs": [
+            "Đêm cuối cùng ở lại bản Mường trước khi tiếp tục chuyến khảo sát rừng đầu nguồn, Minh ngồi quây quần bên bếp lửa nhà sàn cùng già làng và các bác trong bản.",
+            "Lần này không còn cánh cửa đóng kín hay nỗi lo âu rình rập ngoài hiên. Mọi người uống chén rượu ngô men lá thơm nồng, kể cho nhau nghe chuyện làm nương và mùa măng sắp tới.",
+            "Quá nửa đêm, khi sương lại giăng nhẹ ngoài mái ngói âm dương, Minh bước ra đầu cầu thang hít thở khí trời. Không còn tiếng bước chân trần hay tiếng gọi tên quái dị lúc giờ Tý, chỉ có ánh trăng vằng vặc soi rõ con dốc đá yên tĩnh... Bình an nhé... người khách phương xa...",
+            "Già làng đứng sau lưng khẽ mỉm cười, trao lại cho Minh chiếc vòng bạc chạm hoa văn cổ làm vật hộ thân suốt chặng đường rừng phía trước."
+          ],
+          "audioSourceLabel": "Giọng Kore • Gemini TTS",
+          "narrationEngine": "GEMINI_KORE",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_ban_muong-ep_bm_9.wav"
+        },
+        {
+          "id": "ep_bm_10",
+          "storyId": "story_ban_muong",
+          "number": 10,
+          "title": "Tập 10: Ánh bình minh trên dốc đá sương tan",
+          "durationSeconds": 52,
+          "paragraphs": [
+            "Sáu giờ sáng, sương tan sạch để lộ con đường đất đỏ khô ráo dưới ánh bình minh rực rỡ. Chiếc xe máy của Minh chỉ ấn nhẹ một cái đã nổ máy giòn tan.",
+            "Trước khi lên yên xe, Minh dừng lại bên ngôi miếu đá dưới gốc gạo đầu bản, thắp ba nén nhang kính cẩn rồi cúi chào già làng và bà con đứng tiễn trên đầu dốc.",
+            "Khi xe lăn bánh xuống con dốc quanh co, gương chiếu hậu thoáng phản chiếu bóng cây gạo sừng sững xanh tươi giữa trời mây Tây Bắc... Đi qua bản vắng lúc sương giăng... nhớ giữ một nén nhang thơm và tấm lòng thiện lương...",
+            "Đêm trắng ở bản Mường khép lại như một ký ức linh thiêng không thể nào quên. Chuyến đi giúp Minh hiểu rằng phía sau mỗi nỗi sợ hãi nơi rừng thiêng nước độc, đôi khi chỉ là một cuộc chờ đợi kéo dài cần bàn tay con người nối lại bình yên."
+          ],
+          "audioSourceLabel": "Giọng Kore • Gemini TTS",
+          "narrationEngine": "GEMINI_KORE",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/tam-linh-co-that\/story_ban_muong-ep_bm_10.wav"
+        }
+      ]
+    },
     {
       "id": "story_thang_may_b2",
       "title": "Thang Máy Tầng B2 Chung Cư Cổ",
