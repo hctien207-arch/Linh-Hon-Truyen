@@ -1,6 +1,208 @@
 {
-  "updatedAt": 1796590260917,
+  "updatedAt": 1796703388170,
   "stories": [
+    {
+      "id": "story_thang_may_b2",
+      "title": "Thang Máy Tầng B2 Chung Cư Cổ",
+      "subtitle": "Mười đêm mất tín hiệu dưới lòng đất",
+      "category": "URBAN_MYSTERY",
+      "categorySlug": "do-thi-ky-bi",
+      "narrator": "Charon",
+      "listenCount": 0,
+      "badgeText": "Full",
+      "synopsis": "Khu chung cư cũ giữa lòng thành phố có tầng hầm B2 luôn bị khóa nút bấm thang máy sau hai mươi ba giờ. Kỹ sư bảo trì Khang trong một đêm tăng ca muộn vô tình thấy thang máy tự động dừng ở tầng B2, mở ra bí mật mười đêm dưới lớp bê tông ngầm.",
+      "tags": [
+        "Thang máy",
+        "Tầng hầm B2",
+        "Chung cư",
+        "Đô thị"
+      ],
+      "artwork": "ELEVATOR_B2",
+      "isFeatured": false,
+      "totalDurationSeconds": 492,
+      "episodes": [
+        {
+          "id": "ep_tm_1",
+          "storyId": "story_thang_may_b2",
+          "number": 1,
+          "title": "Tập 1: Nút bấm phát sáng lúc 23 giờ 59",
+          "durationSeconds": 57,
+          "paragraphs": [
+            "Cư dân sống ở tòa tháp cũ block A đều nhớ nội quy treo trong sảnh thang máy... Sau hai mươi ba giờ đêm, nút tầng hầm B2 sẽ ngắt điện toàn bộ, tuyệt đối không bấm thử.",
+            "Khang là kỹ sư điện lạnh vừa chuyển tới nhận bảo trì hệ thống máy bơm tầng hầm cho ban quản lý. Đêm đầu tiên ở lại kiểm tra đồng hồ nước quá muộn, anh thu dọn đồ nghề bước vào buồng thang máy số hai khi kim đồng hồ chỉ hai mươi ba giờ năm mươi tám phút.",
+            "Anh bấm nút tầng trệt G, nhưng đèn nút không sáng. Thay vào đó... nút tầng hầm B2 nằm dưới cùng bỗng bật sáng màu đỏ thẫm dù công tắc khóa từ đã cắt. Buồng thang giật khẽ một cái rồi trượt thẳng xuống sâu... Xuống thêm một tầng nữa... dưới này nóng lắm...",
+            "Màn hình LED đỏ nhảy từ số một về không, rồi dừng hẳn ở ký tự B2 kèm tiếng chuông báo mở cửa vang lên khô khốc."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_thang_may_b2-ep_tm_1.wav"
+        },
+        {
+          "id": "ep_tm_2",
+          "storyId": "story_thang_may_b2",
+          "number": 2,
+          "title": "Tập 2: Hành lang ẩm lạnh dưới tầng B2",
+          "durationSeconds": 52,
+          "paragraphs": [
+            "Hai cánh cửa thép trượt mở chậm rãi, để lộ một khoảng hành lang tầng hầm rộng lớn tối đen như mực, chỉ có một ngọn đèn thoát hiểm màu xanh lá nhấp nháy yếu ớt tận cuối dãy.",
+            "Điều khiến Khang sững sờ là bản vẽ kỹ thuật anh cầm trên tay ghi rõ khu vực B2 chỉ dùng làm bể chứa nước thô, vậy mà trước mắt anh lại là dãy phòng kỹ thuật cũ có biển số viết bằng sơn trắng đã bong tróc.",
+            "Khang bấm giữ nút đóng cửa liên tục nhưng hai cánh thép vẫn mở toang bất động. Từ cuối hành lang ẩm mùi xi măng mục... bỗng vang lên tiếng dép lê lệt xệt kéo dài tiến về phía buồng thang. Thợ điện tới sửa cầu dao rồi à... vào đây xem hộ tôi cái van góc kia...",
+            "Ngay giây phút chiếc bóng lờ mờ vừa chạm tới quầng đèn vàng trong buồng thang, điện lưới bỗng sáng bừng trở lại, cửa thang máy sập mạnh kéo Khang vọt thẳng lên tầng trệt."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_thang_may_b2-ep_tm_2.wav"
+        },
+        {
+          "id": "ep_tm_3",
+          "storyId": "story_thang_may_b2",
+          "number": 3,
+          "title": "Tập 3: Sơ đồ phòng kỹ thuật bị xóa bỏ",
+          "durationSeconds": 54,
+          "paragraphs": [
+            "Sáng hôm sau khi vừa bình tĩnh lại, Khang mang theo tập bản vẽ cũ xuống phòng lưu trữ tìm hiểu lịch sử xây dựng tòa chung cư block A.",
+            "Khi đối chiếu bản vẽ thi công ban đầu hai mươi năm trước với sơ đồ hiện trạng, anh phát hiện khu vực hành lang phía đông tầng B2 từng bị xây tường gạch bịt kín sau một sự cố rò khí ngầm trong quá trình hoàn thiện công trình.",
+            "Hỏi chuyện bác tổ trưởng bảo vệ đã làm từ ngày tòa nhà mới bàn giao, bác thở dài thừa nhận năm đó có một anh công nhân điện nước tên Tuấn bị kẹt lại sau bức tường kỹ thuật khi máy bơm gặp sự cố sập trần phụ, mãi một tuần sau khi tháo rào mới phát hiện.",
+            "Ban quản lý lúc đó vì sợ cư dân hoang mang nên cho xây bít luôn lối phụ và ngắt nút tầng B2 mỗi đêm. Đêm thứ ba trực máy bơm, đồng hồ điểm không giờ mười phút, điện thoại Khang bất ngờ nhận một cuộc gọi không hiển thị số từ tầng hầm... Bức tường gạch ẩm lắm... tôi vẫn để chiếc mũ bảo hộ ở đó..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_thang_may_b2-ep_tm_3.wav"
+        },
+        {
+          "id": "ep_tm_4",
+          "storyId": "story_thang_may_b2",
+          "number": 4,
+          "title": "Tập 4: Bức tường gạch xây bít góc đông",
+          "durationSeconds": 45,
+          "paragraphs": [
+            "Trưa hôm sau, dưới ánh đèn pha công suất cao và có hai bảo vệ đi cùng, Khang xuống kiểm tra lại dãy tường phía đông tầng hầm B2.",
+            "Quả thật, đứng sát bức tường vữa trát vội vàng khác màu so với các mảng bê tông còn lại, cả ba người đều nghe tiếng nước rò rỉ thấm qua kẽ gạch nhỏ tong tỏng xuống rãnh thoát nước.",
+            "Khi Khang gõ thử búa cao su vào chính giữa mảng tường cũ, âm thanh bộp bộp rỗng ruột vọng lại kèm một luồng hơi lạnh toát luồn qua lỗ thông gió trên cao. Ánh đèn pin rọi sát lỗ thông gió thoáng thấy một vệt phản quang màu vàng của chiếc mũ bảo hộ cũ... Mở chỗ này ra đi... nước đang dâng ngập hộp đồng hồ rồi...",
+            "Khang hiểu ra sự việc nghiêm trọng gấp đôi: không chỉ là câu chuyện tâm linh của anh thợ điện năm xưa, mà đường ống chính phía sau bức tường ấy thật sự đang rò rỉ đe dọa móng tòa nhà."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_thang_may_b2-ep_tm_4.wav"
+        },
+        {
+          "id": "ep_tm_5",
+          "storyId": "story_thang_may_b2",
+          "number": 5,
+          "title": "Tập 5: Chiếc mũ bảo hộ khắc tên",
+          "durationSeconds": 46,
+          "paragraphs": [
+            "Được sự đồng ý của ban quản trị chung cư để sửa chữa đường ống ngầm, sáng thứ năm đội thợ của Khang bắt đầu khoan cắt mở rộng mảng tường gạch góc đông tầng B2.",
+            "Khi lớp gạch vừa đổ xuống, khoảng phòng kỹ thuật nhỏ nằm khuất suốt hai mươi năm hiện ra đúng như những gì Khang nhìn thấy trong đêm thang máy tự trôi xuống B2. Quả nhiên một khớp nối ống gang cũ đang rỉ nước xối xả xuống sàn bê tông.",
+            "Đặt ngay ngắn trên nắp hộp cầu dao khô ráo nhất góc phòng là chiếc mũ bảo hộ màu vàng đã ngả xám, bên trong vành mũ còn khắc rõ dòng chữ: Lê Văn Tuấn — Đội Điện Nước.",
+            "Ngay lúc Khang nâng chiếc mũ lên bằng hai tay cẩn trọng, ngọn đèn thi công bỗng sáng dịu hẳn lại, hơi ẩm khó thở trong căn phòng kín bỗng tiêu tan nhanh chóng... Van khóa bên trái ấy... vặn ngược chiều kim đồng hồ..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_thang_may_b2-ep_tm_5.wav"
+        },
+        {
+          "id": "ep_tm_6",
+          "storyId": "story_thang_may_b2",
+          "number": 6,
+          "title": "Tập 6: Tin nhắn gửi về quê Thanh Hóa",
+          "durationSeconds": 50,
+          "paragraphs": [
+            "Sau khi khóa được van nước an toàn và thay mới toàn bộ đoạn ống bị rò, Khang giữ chiếc mũ bảo hộ cùng cuốn sổ công tác bọc ni-lông tìm được trong túi áo công nhân treo trên vách tường.",
+            "Trong cuốn sổ nhỏ ghi rõ địa chỉ quê nhà của anh Tuấn ở một huyện ven biển Thanh Hóa cùng lời nhắn nhủ định gửi tiền về đóng học phí cho cô con gái nhỏ khi ấy mới lên sáu tuổi.",
+            "Nhờ phòng nhân sự công ty xây dựng cũ đối chiếu hồ sơ lưu trữ, cuối cùng Khang cũng tìm được số điện thoại liên lạc của vợ và con gái anh Tuấn hiện nay.",
+            "Tối hôm gọi điện hẹn gặp mặt gia đình anh Tuấn, Khang đi ngang qua sảnh thang máy tầng trệt lúc hai mươi ba giờ năm mươi. Đèn nút B2 không còn tự sáng đỏ rực nữa, chỉ nhấp nháy nhẹ màu vàng ấm một lần duy nhất... Cảm ơn anh em đồng nghiệp... con gái tôi nay lớn rồi phải không..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_thang_may_b2-ep_tm_6.wav"
+        },
+        {
+          "id": "ep_tm_7",
+          "storyId": "story_thang_may_b2",
+          "number": 7,
+          "title": "Tập 7: Cuộc gặp của cô con gái năm xưa",
+          "durationSeconds": 56,
+          "paragraphs": [
+            "Chiều thứ bảy, con gái anh Tuấn — giờ đã là một cô giáo tiểu học dịu dàng — lên thành phố đến tận sảnh chung cư block A gặp Khang để nhận lại chiếc mũ bảo hộ và cuốn sổ tay của cha.",
+            "Ôm chiếc mũ nhựa trầy xước vào lòng, cô gái lặng lẽ rơi nước mắt khi lật từng trang ghi chép mực bi vẫn còn nguyên vẹn nét chữ thân thương của người cha đã khuất hai mươi năm trước.",
+            "Cô kể rằng suốt thời thơ ấu, mỗi lần nhớ cha cô thường mơ thấy ông đang đứng trong một hành lang tối dưới ánh đèn xanh đợi đưa đồ cho mình, nhưng chưa lần nào với tay tới được.",
+            "Đứng trong phòng ban quản lý tầng trệt, bỗng hai người cùng cảm thấy một làn gió mát dịu thoảng qua dù cửa kính phòng lạnh đang đóng kín... Bố nhìn thấy con làm cô giáo rồi... tự hào lắm con gái ạ..."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_thang_may_b2-ep_tm_7.wav"
+        },
+        {
+          "id": "ep_tm_8",
+          "storyId": "story_thang_may_b2",
+          "number": 8,
+          "title": "Tập 8: Lễ cầu an nơi phòng bơm sáng đèn",
+          "durationSeconds": 44,
+          "paragraphs": [
+            "Đầu tuần sau, ban quản trị chung cư cùng cư dân tòa A tổ chức một buổi lễ cầu an ấm cúng ngay tại sảnh tầng hầm B2 sau khi hoàn tất việc cải tạo sáng sủa toàn bộ khu vực phòng kỹ thuật.",
+            "Những dãy đèn huỳnh quang công suất lớn được lắp dọc hành lang góc đông, sơn sửa tường chống thấm sạch đẹp thơm mùi sơn mới. Gia đình anh Tuấn thắp hương cảm tạ sự giúp đỡ tận tình của Khang và ban quản lý.",
+            "Đến hai mươi ba giờ năm mươi chín phút tối hôm ấy, Khang đứng trong buồng thang máy số hai thử kiểm tra mạch điện tầng hầm. Màn hình điều khiển hoạt động chuẩn xác, nút B2 giữ trạng thái bình thường, không còn tiếng dép lê hay giọng nói khẩn thiết nào vọng lại từ góc hành lang... Đường điện sáng rồi... tôi đi nhé...",
+            "Cửa thang máy khép lại êm ái, đưa Khang trở lên sảnh tầng trệt trong làn gió đêm thanh bình của thành phố."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_thang_may_b2-ep_tm_8.wav"
+        },
+        {
+          "id": "ep_tm_9",
+          "storyId": "story_thang_may_b2",
+          "number": 9,
+          "title": "Tập 9: Ca trực đêm bình yên dưới tầng hầm",
+          "durationSeconds": 44,
+          "paragraphs": [
+            "Những tháng sau đó, cư dân block A hoàn toàn an tâm gửi xe và đi lại qua thang máy tầng B2 bất kể sớm tối mà không còn nghe tin đồn ma mị nào nữa.",
+            "Khang tiếp tục công việc kỹ sư bảo trì của tòa nhà, luôn cẩn thận kiểm tra từng cầu dao, từng đường ống nước theo đúng quy trình an toàn lao động nghiêm ngặt nhất để không bao giờ xảy ra tai nạn đáng tiếc nào lặp lại.",
+            "Mỗi lần bấm thang máy xuống tầng B2 kiểm tra đồng hồ bơm lúc nửa đêm, nhìn hành lang sáng trưng sạch sẽ, anh vẫn thầm mỉm cười nhớ lại đêm đầu tiên định mệnh... Làm nghề kỹ thuật nhớ kiểm tra kỹ từng mối nối nhé người anh em...",
+            "Không khí tầng hầm nay mát lành và thân thiện như bao khu chung cư văn minh khác giữa lòng đô thị."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_thang_may_b2-ep_tm_9.wav"
+        },
+        {
+          "id": "ep_tm_10",
+          "storyId": "story_thang_may_b2",
+          "number": 10,
+          "title": "Tập 10: Ánh đèn xanh trên bảng điều khiển mới",
+          "durationSeconds": 44,
+          "paragraphs": [
+            "Cuối năm ấy, chung cư block A thay mới hệ thống bảng điều khiển thang máy thông minh có đèn báo xanh dịu mắt và âm thanh thông báo tầng êm ái.",
+            "Trong buổi tất niên cuối năm của ban quản lý và cư dân, con gái anh Tuấn cũng gửi quà quê ra chúc mừng sức khỏe mọi người và cảm ơn Khang vì đã kết nối lại sợi dây kỷ niệm thiêng liêng của gia đình cô.",
+            "Đêm giao thừa, Khang đứng ngoài ban công tầng thượng ngắm pháo hoa rực sáng trên bầu trời thành phố, cảm thấy một sự an yên kỳ lạ lan tỏa trong tim... Đô thị ồn ào vẫn luôn giữ lại chỗ cho những tấm lòng chân thành...",
+            "Câu chuyện thang máy tầng B2 chung cư cổ khép lại trọn vẹn, như một lời nhắc nhở rằng phía sau những tin đồn đô thị lạnh lẽo thường là một nỗi niềm chưa được sẻ chia của con người."
+          ],
+          "audioSourceLabel": "Giọng Charon • Gemini TTS",
+          "narrationEngine": "GEMINI_CHARON",
+          "voiceSpeed": 1,
+          "voicePitch": 1,
+          "audioUrl": "https:\/\/raw.githubusercontent.com\/hctien207-arch\/Linh-Hon-Truyen\/main\/audio\/do-thi-ky-bi\/story_thang_may_b2-ep_tm_10.wav"
+        }
+      ]
+    },
     {
       "id": "story_gh_4fe6316f94",
       "title": "Bản Thái: Lời Nguyền Phí Phông",
